@@ -1,0 +1,14 @@
+services:
+
+  postgres:
+    image: postgres:16
+    restart: always
+    ports:
+    - 5432:5432
+    environment:
+    - POSTGRES_DB=cheguei_db
+    - POSTGRES_USER=postgres
+    - POSTGRES_PASSWORD=postgres
+
+networks:
+  backend:

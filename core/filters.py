@@ -1,0 +1,42 @@
+from django.contrib.auth import models as auth_models
+from django_filters import rest_framework as filters
+
+from core import models
+
+ICONTAINS = 'icontains'
+LIKE = 'like'
+EQUALS = 'equals'
+
+class BaseFilter(filters.FilterSet):
+    limit = filters.NumberFilter(field_name='limit', lookup_expr=EQUALS)
+    offset = filters.NumberFilter(field_name='offset', lookup_expr=EQUALS)
+
+class UserFilters(filters.FilterSet):
+    name = filters.CharFilter(field_name='name', lookup_expr=ICONTAINS)
+    username = filters.CharFilter(field_name='username', lookup_expr=ICONTAINS)
+    email = filters.CharFilter(field_name='email', lookup_expr=ICONTAINS)
+
+    class Meta:
+        model = models.User
+        fields = '__all__'
+
+class UserGroupFilters(filters.FilterSet):
+    group = filters.CharFilter(field_name='group__name', lookup_expr=LIKE)
+
+    class Meta:
+        model = models.UserGroup
+        fields = ['group']
+
+class GroupFilters(filters.FilterSet):
+    name = filters.CharFilter(field_name='name', lookup_expr=ICONTAINS)
+
+    class Meta:
+        model = models.Group
+        fields = '__all__'
+
+class PermissionFilters(BaseFilter):
+    name = filters.CharFilter(field_name='name', lookup_expr=ICONTAINS)
+
+    class Meta:
+        model = auth_models.Permission
+        fields = '__all__'
