@@ -45,7 +45,7 @@ class Migration(migrations.Migration):
                 ('id', models.AutoField(db_column='id', primary_key=True, serialize=False)),
                 ('created_at', models.DateTimeField(auto_now_add=True, db_column='created_at')),
                 ('updated_at', models.DateTimeField(auto_now_add=True, db_column='updated_at')),
-                ('name', models.CharField(db_column='username', max_length=256)),
+                ('name', models.CharField(db_column='name', max_length=256)),
             ],
             options={
                 'db_table': 'enterprises',

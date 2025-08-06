@@ -4,7 +4,7 @@ from core.models import BaseModel
 
 class Enterprise(BaseModel):
     name = models.CharField(
-        db_column='username',
+        db_column='name',
         max_length=256,
         null=False,
     )
@@ -31,13 +31,13 @@ class Employee(BaseModel):
         null=False,
     ),
     enterprise = models.ForeignKey(
-        'data.Enterprise',
+        'registration.Enterprise',
         on_delete=models.DO_NOTHING,
         db_column='enterprise_id',
         null=False,
     ),
     registry = models.ManyToManyField(
-        'data.Beat',
+        'registration.Beat',
         through='EmployeeBeat',
         blank=True,
         related_name='employee_set',
@@ -63,7 +63,7 @@ class Beat(BaseModel):
         max_length=2,
     )
     registry = models.ManyToManyField(
-        'data.Employee',
+        'registration.Employee',
         through='EmployeeBeat',
         blank=True,
         related_name='beat_set',
@@ -81,13 +81,13 @@ class EmployeeBeat(BaseModel):
         null=False,
     )
     employee = models.ForeignKey(
-        'data.Employee',
+        'registration.Employee',
         on_delete=models.DO_NOTHING,
         db_column='employee_id',
         related_name='employees_beat',
     )
     beat = models.ForeignKey(
-        'data.Beat',
+        'registration.Beat',
         on_delete=models.DO_NOTHING,
         db_column='beat_id',
         related_name='employees_beat',
