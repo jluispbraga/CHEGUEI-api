@@ -24,7 +24,7 @@ class BeatView(viewsets.ModelViewSet):
     ordering_fields = '__all__'
     ordering = ('-id',)
 
-class EmployeeBeat(viewsets.ModelViewSet):
+class EmployeeBeatView(viewsets.ModelViewSet):
     queryset = models.EmployeeBeat.objects.all()
     serializer_class = serializers.EmployeeBeatSerializer
     filter_class = filters.BeatFilters
