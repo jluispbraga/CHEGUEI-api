@@ -29,13 +29,13 @@ class Employee(BaseModel):
         on_delete=models.DO_NOTHING,
         db_column='user_id',
         null=False,
-    ),
+    )
     enterprise = models.ForeignKey(
         'registration.Enterprise',
         on_delete=models.DO_NOTHING,
         db_column='enterprise_id',
         null=False,
-    ),
+    )
     registry = models.ManyToManyField(
         'registration.Beat',
         through='EmployeeBeat',
