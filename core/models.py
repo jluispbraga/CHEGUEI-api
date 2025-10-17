@@ -4,6 +4,8 @@ from django.db import models
 from django.db.models.signals import post_migrate
 from django.dispatch import receiver
 
+from core import manager
+
 
 @receiver(post_migrate)
 def create_default_user(sender, **kwargs):
@@ -38,6 +40,9 @@ class BaseModel(models.Model):
         default_permissions = ('add', 'change', 'delete', 'view')
 
 class User(AbstractUser, PermissionsMixin, BaseModel):
+    first_name = None
+    last_name = None
+
     name = models.CharField(
         db_column='name',
         max_length=255,
@@ -67,6 +72,8 @@ class User(AbstractUser, PermissionsMixin, BaseModel):
         related_name='user_set',
         related_query_name="user",
     )
+
+    objects = manager.UserManager()
 
     def save(self, *args, **kwargs):
         if not self.password:

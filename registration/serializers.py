@@ -1,26 +1,30 @@
-from rest_framework import serializers
-
+from core import serializers
 from registration import models
 
-class EnterpriseSerializer(serializers.ModelSerializer):
+
+class EnterpriseSerializer(serializers.SerializerBase):
     class Meta:
         model = models.Enterprise
         fields = '__all__'
 
-class EmployeeSerializer(serializers.ModelSerializer):
 
+class EmployeeSerializer(serializers.SerializerBase):
     class Meta:
         model = models.Employee
         fields = '__all__'
 
-class BeatSerializer(serializers.ModelSerializer):
+    expandable_fields = {
+        'user': serializers.UserSerializer,
+        'enterprise': EnterpriseSerializer
+    }
 
+class BeatSerializer(serializers.SerializerBase):
     class Meta:
         model = models.Beat
         fields = '__all__'
 
-class EmployeeBeatSerializer(serializers.ModelSerializer):
 
+class EmployeeBeatSerializer(serializers.SerializerBase):
     class Meta:
         model = models.EmployeeBeat
         fields = '__all__'

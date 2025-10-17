@@ -37,11 +37,8 @@ class Employee(BaseModel):
         null=False,
     )
     registry = models.ManyToManyField(
-        'registration.Beat',
+        to='Beat',
         through='EmployeeBeat',
-        blank=True,
-        related_name='employee_set',
-        related_query_name="employee",
     )
 
     class Meta:
@@ -63,11 +60,8 @@ class Beat(BaseModel):
         max_length=2,
     )
     registry = models.ManyToManyField(
-        'registration.Employee',
+        to='Employee',
         through='EmployeeBeat',
-        blank=True,
-        related_name='beat_set',
-        related_query_name="beat",
     )
 
     class Meta:

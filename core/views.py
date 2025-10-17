@@ -1,11 +1,10 @@
 from django.contrib.auth import authenticate, login, models as auth_models
-from django.db.models import OuterRef, Exists, Q
+from django.contrib.auth.hashers import make_password
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from core import models, serializers, filters
-
 
 class UserView(viewsets.ModelViewSet):
     queryset = models.User.objects.all()
@@ -23,6 +22,12 @@ class UserView(viewsets.ModelViewSet):
             login(request, user)
             return Response(serializers.UserSerializer(user).data, status=status.HTTP_200_OK)
         return Response('Usuario não encontrado', status=status.HTTP_400_BAD_REQUEST)
+
+    def create(self, request):
+        if 'password' in request.data:
+            request.data['password'] = make_password(request.data.get('password'))
+        user = models.User.objects.create_user(**request.data)
+        return Response(serializers.UserSerializer(user).data, status=status.HTTP_200_OK)
 
 
 class UserGroupView(viewsets.ModelViewSet):
