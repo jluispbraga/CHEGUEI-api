@@ -21,5 +21,6 @@ from django.urls import path, include, reverse
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', lambda request: redirect(reverse('api-root'))),
-    path('api/core/', include('core.urls') , name='api-root')
+    path('api/core/', include('core.urls') , name='api-root'),
+    path('api/registration/', include('registration.urls') , name='api-root')
 ]

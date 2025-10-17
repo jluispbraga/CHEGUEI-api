@@ -1,5 +1,23 @@
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import AbstractUser, PermissionsMixin, Group
 from django.db import models
+from django.db.models.signals import post_migrate
+from django.dispatch import receiver
+
+from core import manager
+
+
+@receiver(post_migrate)
+def create_default_user(sender, **kwargs):
+    if not User.objects.filter(username="admin").exists():
+        User.objects.create(
+            name="Administrador",
+            username="admin",
+            email="admin@example.com",
+            password=make_password("123456"),
+            is_superuser=True,
+            is_staff=True,
+        )
 
 class BaseModel(models.Model):
 
@@ -22,6 +40,9 @@ class BaseModel(models.Model):
         default_permissions = ('add', 'change', 'delete', 'view')
 
 class User(AbstractUser, PermissionsMixin, BaseModel):
+    first_name = None
+    last_name = None
+
     name = models.CharField(
         db_column='name',
         max_length=255,
@@ -42,7 +63,6 @@ class User(AbstractUser, PermissionsMixin, BaseModel):
     password = models.CharField(
         db_column='password',
         max_length=255,
-        unique=True,
         null=False,
     )
     groups = models.ManyToManyField(
@@ -53,6 +73,15 @@ class User(AbstractUser, PermissionsMixin, BaseModel):
         related_query_name="user",
     )
 
+    objects = manager.UserManager()
+
+    def save(self, *args, **kwargs):
+        if not self.password:
+            self.password = make_password("123456")
+        else:
+            if not self.password.startswith("pbkdf2_"):
+                self.password = make_password(self.password)
+        super().save(*args, **kwargs)
 
     class Meta:
         managed = True
