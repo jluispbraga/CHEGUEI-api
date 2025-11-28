@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'core.apps.CoreConfig',
     'registration.apps.RegistrationConfig',
+    'beat.apps.BeatConfig',
     'corsheaders'
 ]
 
