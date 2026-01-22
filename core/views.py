@@ -9,7 +9,7 @@ from core import models, serializers, filters
 class UserView(viewsets.ModelViewSet):
     queryset = models.User.objects.all()
     serializer_class = serializers.UserSerializer
-    filter_class = filters.UserFilters
+    filterset_class = filters.UserFilters
     ordering_fields = '__all__'
     ordering = ('-id',)
 
@@ -23,17 +23,17 @@ class UserView(viewsets.ModelViewSet):
             return Response(serializers.UserSerializer(user).data, status=status.HTTP_200_OK)
         return Response('Usuario não encontrado', status=status.HTTP_400_BAD_REQUEST)
 
-    def create(self, request):
+    def create(self, request, *args, **kwargs):
         if 'password' in request.data:
             request.data['password'] = make_password(request.data.get('password'))
-        user = models.User.objects.create_user(**request.data)
-        return Response(serializers.UserSerializer(user).data, status=status.HTTP_200_OK)
+        user = super().create(request, *args, **kwargs)
+        return Response(user, status=status.HTTP_200_OK)
 
 
 class UserGroupView(viewsets.ModelViewSet):
     queryset = models.UserGroup.objects.all()
     serializer_class = serializers.UserGroupSerializer
-    filter_class = filters.UserGroupFilters
+    filterset_class = filters.UserGroupFilters
     ordering_fields = '__all__'
     ordering = ('-id',)
 
@@ -41,7 +41,7 @@ class UserGroupView(viewsets.ModelViewSet):
 class GroupView(viewsets.ModelViewSet):
     queryset = auth_models.Group.objects.all()
     serializer_class = serializers.GroupSerializer
-    filter_class = filters.GroupFilters
+    filterset_class = filters.GroupFilters
     ordering_fields = '__all__'
     ordering = ('-id',)
 
@@ -49,7 +49,7 @@ class GroupView(viewsets.ModelViewSet):
 class PermissionView(viewsets.ModelViewSet):
     queryset = auth_models.Permission.objects.all()
     serializer_class = serializers.PermissionSerializer
-    filter_class = filters.PermissionFilters
+    filterset_class = filters.PermissionFilters
     ordering_fields = '__all__'
     ordering = ('-id',)
 

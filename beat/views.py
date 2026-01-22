@@ -5,7 +5,7 @@ from beat import models, serializers, filters
 class JourneyView(viewsets.ModelViewSet):
     queryset = models.Journey.objects.all()
     serializer_class = serializers.JourneySerializer
-    filter_class = filters.JourneyFilter
+    filterset_class = filters.JourneyFilter
     ordering_fields = '__all__'
     ordering = ('-id',)
 
@@ -13,6 +13,6 @@ class JourneyView(viewsets.ModelViewSet):
 class JourneyRecordView(viewsets.ModelViewSet):
     queryset = models.JourneyRecord.objects.select_related('journey', 'journey__employee')
     serializer_class = serializers.JourneyRecordSerializer
-    filter_class = filters.JourneyRecordFilter
+    filterset_class = filters.JourneyRecordFilter
     ordering_fields = '__all__'
     ordering = ('-date',)

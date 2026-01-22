@@ -6,6 +6,7 @@ from django.dispatch import receiver
 
 from core import manager
 
+import datetime
 
 @receiver(post_migrate)
 def create_default_user(sender, **kwargs):
@@ -77,7 +78,9 @@ class User(AbstractUser, PermissionsMixin, BaseModel):
 
     def save(self, *args, **kwargs):
         if not self.password:
-            self.password = make_password("123456")
+            day = datetime.date.today().day
+            month = datetime.date.today().month
+            self.password = make_password(f'{self.name}#{day}{month}')
         else:
             if not self.password.startswith("pbkdf2_"):
                 self.password = make_password(self.password)
