@@ -20,10 +20,17 @@ class UserFilters(filters.FilterSet):
     email = filters.CharFilter(field_name='email', lookup_expr=ICONTAINS)
     is_active = filters.BooleanFilter(field_name='is_active')
     is_staff = filters.BooleanFilter(field_name='is_staff')
+    has_face_encodings = filters.BooleanFilter(method='filter_has_face_encodings')
+
+    def filter_has_face_encodings(self, queryset, name, value):
+        if value:
+            return queryset.exclude(face_encodings__isnull=True)
+        else:
+            return queryset.filter(face_encodings__isnull=True)
 
     class Meta:
         model = models.User
-        fields = '__all__'
+        fields = ['name', 'username', 'email', 'is_active', 'is_staff', 'has_face_encodings']
 
 class UserGroupFilters(filters.FilterSet):
     group = filters.CharFilter(field_name='group__name', lookup_expr=LIKE)
@@ -45,3 +52,12 @@ class PermissionFilters(BaseFilter):
     class Meta:
         model = auth_models.Permission
         fields = '__all__'
+
+
+class UserFaceImageFilters(BaseFilter):
+    user = filters.NumberFilter(field_name='user_id', lookup_expr=EXACT)
+    is_primary = filters.BooleanFilter(field_name='is_primary')
+
+    class Meta:
+        model = models.UserFaceImage
+        fields = ['user', 'is_primary']

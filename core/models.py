@@ -66,6 +66,19 @@ class User(AbstractUser, PermissionsMixin, BaseModel):
         max_length=255,
         null=False,
     )
+
+    # Campos legados - manter para compatibilidade durante migração
+    face_images = models.ImageField(
+        upload_to='known_faces',
+        null=True,
+        blank=True
+    )
+
+    face_encodings = models.JSONField(
+        null=True,
+        blank=True
+    )
+
     groups = models.ManyToManyField(
         Group,
         through='UserGroup',
@@ -89,6 +102,74 @@ class User(AbstractUser, PermissionsMixin, BaseModel):
     class Meta:
         managed = True
         db_table = 'users'
+
+def user_face_image_upload_to(instance, filename):
+    """Gera caminho dinâmico para upload: known_faces/user_{id}/filename"""
+    return f'known_faces/user_{instance.user_id}/{filename}'
+
+
+class UserFaceImage(BaseModel):
+    """Modelo para armazenar múltiplas imagens faciais de um usuário"""
+    user = models.ForeignKey(
+        'core.User',
+        on_delete=models.CASCADE,
+        db_column='user_id',
+        related_name='user_face_images',
+        verbose_name='Usuário'
+    )
+    image = models.ImageField(
+        upload_to=user_face_image_upload_to,
+        null=False,
+        blank=False,
+        verbose_name='Imagem'
+    )
+    face_encoding = models.JSONField(
+        null=True,
+        blank=True,
+        verbose_name='Encoding Facial'
+    )
+    is_primary = models.BooleanField(
+        default=False,
+        verbose_name='Imagem Principal',
+        db_index=True
+    )
+    order = models.IntegerField(
+        default=0,
+        verbose_name='Ordem'
+    )
+
+    class Meta:
+        managed = True
+        db_table = 'user_face_images'
+        verbose_name = 'Imagem Facial do Usuário'
+        verbose_name_plural = 'Imagens Faciais dos Usuários'
+        ordering = ['order', '-created_at']
+        indexes = [
+            models.Index(fields=['user', 'is_primary']),
+            models.Index(fields=['user', 'order']),
+        ]
+        constraints = [
+            # Garante que apenas uma imagem seja primária por usuário
+            models.UniqueConstraint(
+                fields=['user'],
+                condition=models.Q(is_primary=True),
+                name='unique_primary_face_image_per_user'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.user.name} - Imagem {self.id}"
+
+    def save(self, *args, **kwargs):
+        # Se esta imagem está sendo marcada como primária, 
+        # remove a marcação de outras imagens do mesmo usuário
+        if self.is_primary:
+            UserFaceImage.objects.filter(
+                user=self.user,
+                is_primary=True
+            ).exclude(pk=self.pk).update(is_primary=False)
+        super().save(*args, **kwargs)
+
 
 class UserGroup(models.Model):
     id = models.BigAutoField(
