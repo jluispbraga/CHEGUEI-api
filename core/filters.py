@@ -1,4 +1,5 @@
 from django.contrib.auth import models as auth_models
+from django.db.models import Q
 from django_filters import rest_framework as filters
 
 from core import models
@@ -23,10 +24,9 @@ class UserFilters(filters.FilterSet):
     has_face_encodings = filters.BooleanFilter(method='filter_has_face_encodings')
 
     def filter_has_face_encodings(self, queryset, name, value):
-        if value:
-            return queryset.exclude(face_encodings__isnull=True)
-        else:
-            return queryset.filter(face_encodings__isnull=True)
+        if value is True:
+            return queryset.exclude(face_encodings__isnull=True).exclude(face_encodings=[])
+        return queryset.filter(Q(face_encodings__isnull=True) | Q(face_encodings=[]))
 
     class Meta:
         model = models.User
@@ -52,12 +52,3 @@ class PermissionFilters(BaseFilter):
     class Meta:
         model = auth_models.Permission
         fields = '__all__'
-
-
-class UserFaceImageFilters(BaseFilter):
-    user = filters.NumberFilter(field_name='user_id', lookup_expr=EXACT)
-    is_primary = filters.BooleanFilter(field_name='is_primary')
-
-    class Meta:
-        model = models.UserFaceImage
-        fields = ['user', 'is_primary']

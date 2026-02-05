@@ -1,3 +1,5 @@
+import base64
+
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from django.contrib.auth import models as auth_models
 from rest_framework import serializers
@@ -7,14 +9,38 @@ from core import models
 class SerializerBase(FlexFieldsModelSerializer, serializers.ModelSerializer):
     pass
 
+class Base64ImageField(serializers.Field):
+    def to_internal_value(self, data):
+        if data is None:
+            return None
+        if isinstance(data, bytes):
+            return data
+        if isinstance(data, str):
+            try:
+                return base64.b64decode(data)
+            except Exception as e:
+                raise serializers.ValidationError(
+                    "face_images: valor inválido em base64. Envie a imagem em base64."
+                ) from e
+        raise serializers.ValidationError(
+            "face_images: esperado string base64 ou null."
+        )
 
-class UserFaceImageSerializer(SerializerBase):
-    class Meta:
-        model = models.UserFaceImage
-        fields = '__all__'
-
+    def to_representation(self, value):
+        try:
+            if isinstance(value, (bytes, bytearray)):
+                return base64.b64encode(bytes(value)).decode("ascii")
+            if hasattr(value, "tobytes"):
+                return base64.b64encode(value.tobytes()).decode("ascii")
+            if isinstance(value, str):
+                return value
+            return None
+        except Exception:
+            return None
 
 class UserSerializer(SerializerBase):
+    face_images = Base64ImageField(required=False, allow_null=True, write_only=True)
+
     class Meta:
         model = models.User
         fields = [
@@ -34,10 +60,6 @@ class UserSerializer(SerializerBase):
 			"user_permissions",
 			"groups"
             ]
-
-    expandable_fields = {
-        'user_face_images': (UserFaceImageSerializer, {'many': True}),
-    }
 
 
 class UserGroupSerializer(SerializerBase):

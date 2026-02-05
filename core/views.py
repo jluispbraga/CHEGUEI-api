@@ -73,10 +73,3 @@ class PermissionView(viewsets.ModelViewSet):
         except Exception as e:
             return Response(str(e), status=status.HTTP_400_BAD_REQUEST)
 
-
-class UserFaceImageView(viewsets.ModelViewSet):
-    queryset = models.UserFaceImage.objects.all()
-    serializer_class = serializers.UserFaceImageSerializer
-    filterset_class = filters.UserFaceImageFilters
-    ordering_fields = '__all__'
-    ordering = ('-created_at',)
