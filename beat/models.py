@@ -1,4 +1,4 @@
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 
 from django.db import models
 from django.db.models import Choices
@@ -46,21 +46,50 @@ class Journey(BaseModel):
 
 
 class JourneyRecord(BaseModel):
-    journey = models.ForeignKey(
-        Journey,
+
+    class BeatChoices(Choices):
+        CHECK_IN = 'in', 'Entrada'
+        CHECK_OUT = 'out', 'Saída'
+
+    employee = models.ForeignKey(
+        'registration.Employee',
         on_delete=models.CASCADE,
-        related_name='records',
-        verbose_name='Jornada'
+        related_name='journey_records',
+        verbose_name='Funcionário',
+        null=True
     )
     date = models.DateField()
     check_in = models.TimeField(null=True, blank=True)
     check_out = models.TimeField(null=True, blank=True)
 
+
     class Meta:
         managed = True
         db_table = 'journey_record'
         verbose_name = 'Registro de Jornada'
-        unique_together = ('journey', 'date')
+        ordering = ['date', 'created_at']
 
     def __str__(self):
-        return f"{self.journey.employee} - {self.date} ({self.check_in} às {self.check_out})"
+        return f"{self.employee} - {self.date} ({self.check_in} às {self.check_out})"
+
+    @classmethod
+    def register_beat(cls, employee):
+        today = date.today()
+        now_time = datetime.now().time()
+
+        last_record = cls.objects.filter(
+            employee=employee,
+            date=today,
+        ).order_by('-created_at').first()
+
+        if last_record is None:
+            record = cls.objects.create(employee=employee, date=today, check_in=now_time)
+            return record, 'in'
+
+        if last_record.check_out is None:
+            last_record.check_out = now_time
+            last_record.save(update_fields=['check_out', 'updated_at'])
+            return last_record, 'out'
+
+        record = cls.objects.create(employee=employee, date=today, check_in=now_time)
+        return record, 'in'
