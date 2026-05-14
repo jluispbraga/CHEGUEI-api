@@ -34,6 +34,11 @@ class BaseModel(models.Model):
         db_column='updated_at',
         auto_now_add=True
     )
+    is_active = models.BooleanField(
+        db_column='is_active',
+        default=True,
+        null=False
+    )
 
     class Meta:
         abstract = True

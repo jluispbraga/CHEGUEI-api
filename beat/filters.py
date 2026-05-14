@@ -18,7 +18,12 @@ class JourneyFilter(BaseFilter):
 class JourneyRecordFilter(BaseFilter):
     journey = filters.NumberFilter(field_name='journey_id', lookup_expr=EXACT)
     employee = filters.NumberFilter(field_name='journey__employee__user__username', lookup_expr=LIKE)
+    # Filtro direto por ID do funcionário (usado pelo front no espelho de ponto e faltas)
+    employee_id = filters.NumberFilter(field_name='employee__id', lookup_expr=EXACT)
     date = filters.DateFromToRangeFilter()
+    # Filtros de período por nome de campo (usados pelo front: start_date / end_date)
+    start_date = filters.DateFilter(field_name='date', lookup_expr=GTE)
+    end_date = filters.DateFilter(field_name='date', lookup_expr=LTE)
 
     class Meta:
         model = models.JourneyRecord

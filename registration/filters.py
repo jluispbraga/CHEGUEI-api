@@ -15,6 +15,7 @@ class EmployeeFilters(BaseFilter):
     active = filters.BooleanFilter(field_name='active')
     enrollment = filters.CharFilter(field_name='enrollment', lookup_expr=ICONTAINS)
     user = filters.CharFilter(field_name='user__username', lookup_expr=ICONTAINS)
+    user_id = filters.NumberFilter(field_name='user__id')
     enterprise = filters.CharFilter(field_name='enterprise__name', lookup_expr=ICONTAINS)
     registry = filters.CharFilter(field_name='registry', lookup_expr=ICONTAINS)
 

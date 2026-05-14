@@ -50,6 +50,8 @@ class JourneyRecord(BaseModel):
     class BeatChoices(Choices):
         CHECK_IN = 'in', 'Entrada'
         CHECK_OUT = 'out', 'Saída'
+        LUNCH_START = 'lunch_start', 'Saída para Almoço'
+        LUNCH_END = 'lunch_end', 'Retorno do Almoço'
 
     employee = models.ForeignKey(
         'registration.Employee',
@@ -60,8 +62,9 @@ class JourneyRecord(BaseModel):
     )
     date = models.DateField()
     check_in = models.TimeField(null=True, blank=True)
+    lunch_start = models.TimeField(null=True, blank=True, verbose_name='Saída para Almoço')
+    lunch_end = models.TimeField(null=True, blank=True, verbose_name='Retorno do Almoço')
     check_out = models.TimeField(null=True, blank=True)
-
 
     class Meta:
         managed = True
@@ -74,22 +77,47 @@ class JourneyRecord(BaseModel):
 
     @classmethod
     def register_beat(cls, employee):
+        """
+        Máquina de estados para um único JourneyRecord por dia (seg):
+          Batida 1 (ENTRADA)  → check_in
+          Batida 2 (SAÍDA)    → check_out  [provisório - pode ser almoço]
+          Batida 3 (ENTRADA)  → reclassifica: check_out → lunch_start, define lunch_end
+          Batida 4 (SAÍDA)    → check_out  [definitivo]
+        """
         today = date.today()
         now_time = datetime.now().time()
 
-        last_record = cls.objects.filter(
+        record = cls.objects.filter(
             employee=employee,
             date=today,
-        ).order_by('-created_at').first()
+        ).order_by('created_at').first()
 
-        if last_record is None:
-            record = cls.objects.create(employee=employee, date=today, check_in=now_time)
-            return record, 'in'
+        # ── Batida 1: nenhum registro hoje → cria com check_in ────────────────
+        if record is None:
+            new = cls.objects.create(employee=employee, date=today, check_in=now_time)
+            return new, 'in'
 
-        if last_record.check_out is None:
-            last_record.check_out = now_time
-            last_record.save(update_fields=['check_out', 'updated_at'])
-            return last_record, 'out'
+        # ── Batida 2: tem check_in, sem check_out → provisório (pode ser almoço)
+        if record.check_in and not record.check_out and not record.lunch_start:
+            record.check_out = now_time
+            record.save(update_fields=['check_out', 'updated_at'])
+            return record, 'out'
 
-        record = cls.objects.create(employee=employee, date=today, check_in=now_time)
-        return record, 'in'
+        # ── Batida 3: tem check_in + check_out provisório → é almoço!
+        #    Reclassifica check_out como lunch_start e registra lunch_end.
+        if record.check_in and record.check_out and not record.lunch_start:
+            record.lunch_start = record.check_out   # retroativo
+            record.lunch_end = now_time
+            record.check_out = None
+            record.save(update_fields=['lunch_start', 'lunch_end', 'check_out', 'updated_at'])
+            return record, 'lunch_end'
+
+        # ── Batida 4: tem almoço registrado, sem check_out → fim do dia ───────
+        if record.lunch_start and record.lunch_end and not record.check_out:
+            record.check_out = now_time
+            record.save(update_fields=['check_out', 'updated_at'])
+            return record, 'out'
+
+        # ── Fallback: registro do dia já está completo (edge case) ─────────────
+        new = cls.objects.create(employee=employee, date=today, check_in=now_time)
+        return new, 'in'
