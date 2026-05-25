@@ -28,3 +28,7 @@ class EmployeeBeatSerializer(serializers.SerializerBase):
     class Meta:
         model = models.EmployeeBeat
         fields = '__all__'
+
+    expandable_fields = {
+        'beat': BeatSerializer
+    }

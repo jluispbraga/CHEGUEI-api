@@ -33,7 +33,7 @@ class BeatFilters(BaseFilter):
         fields = '__all__'
 
 class EmployeeBeatFilters(BaseFilter):
-    date = filters.DateFilter(field_name='date', lookup_expr=LIKE)
+    date = filters.DateFilter(field_name='date', lookup_expr='exact')
     employee = filters.CharFilter(field_name='employee__user__username', lookup_expr=LIKE)
     beat = filters.CharFilter(field_name='beat', lookup_expr=ICONTAINS)
 

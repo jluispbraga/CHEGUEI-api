@@ -102,20 +102,11 @@ class JourneyRecordView(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['post'], url_path='beat')
     def beat(self, request):
-        username = request.data.get('username')
-
-        if not username:
+        user = request.user
+        if not user.is_authenticated:
             return Response(
-                {'error': 'O campo "username" é obrigatório.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            user = User.objects.get(username=username)
-        except User.DoesNotExist:
-            return Response(
-                {'error': f'Usuário "{username}" não encontrado.'},
-                status=status.HTTP_404_NOT_FOUND,
+                {'error': 'Acesso negado. Token não fornecido ou inválido.'},
+                status=status.HTTP_401_UNAUTHORIZED,
             )
 
         employee = Employee.objects.filter(user=user).first()
@@ -166,3 +157,108 @@ class JourneyRecordView(viewsets.ModelViewSet):
                 'created_at': employee_beat.created_at,
             },
         }, status=status.HTTP_200_OK)
+
+
+class PayrollViewSet(viewsets.ViewSet):
+    
+    @action(detail=False, methods=['get'])
+    def mirror(self, request):
+        employee_id = request.query_params.get('employee_id')
+        start_date_str = request.query_params.get('start_date')
+        end_date_str = request.query_params.get('end_date')
+
+        if not all([employee_id, start_date_str, end_date_str]):
+            return Response({'error': 'employee_id, start_date, and end_date are required'}, status=400)
+
+        from registration.models import Employee
+        employee = Employee.objects.filter(id=employee_id).first()
+        if not employee:
+            return Response({'error': 'Employee not found'}, status=404)
+
+        try:
+            start_date = date.fromisoformat(start_date_str)
+            end_date = date.fromisoformat(end_date_str)
+        except ValueError:
+            return Response({'error': 'Invalid date format'}, status=400)
+
+        from beat.services import generate_time_mirror
+        data = generate_time_mirror(employee, start_date, end_date)
+        return Response(data)
+
+    @action(detail=False, methods=['get'])
+    def list_runs(self, request):
+        employee_id = request.query_params.get('employee_id')
+        competence = request.query_params.get('competence')
+
+        qs = models.PayrollRun.objects.all()
+        if employee_id:
+            qs = qs.filter(employee_id=employee_id)
+        if competence:
+            qs = qs.filter(competence=competence)
+
+        results = []
+        for run in qs:
+            snap = getattr(run, 'snapshot', None)
+            results.append({
+                'id': run.id,
+                'employee_id': run.employee.id,
+                'employee_name': run.employee.user.name,
+                'competence': run.competence,
+                'status': run.status,
+                'gross_salary': snap.gross_salary if snap else None,
+                'net_salary': snap.net_salary if snap else None,
+                'hash': snap.hash_id if snap else None,
+            })
+        return Response({'results': results})
+
+    @action(detail=False, methods=['post'])
+    def close(self, request):
+        employee_id = request.data.get('employee_id')
+        competence = request.data.get('competence')
+
+        if not employee_id or not competence:
+            return Response({'error': 'employee_id and competence are required'}, status=400)
+
+        from registration.models import Employee
+        employee = Employee.objects.filter(id=employee_id).first()
+        if not employee:
+            return Response({'error': 'Employee not found'}, status=404)
+
+        from beat.services import close_payroll
+        try:
+            run, snapshot = close_payroll(employee, competence)
+            return Response({
+                'message': 'Payroll closed successfully',
+                'payroll_run_id': run.id,
+                'hash': snapshot.hash_id,
+                'net_salary': snapshot.net_salary
+            }, status=201)
+        except Exception as e:
+            return Response({'error': str(e)}, status=400)
+
+    @action(detail=True, methods=['get'])
+    def details(self, request, pk=None):
+        run = models.PayrollRun.objects.filter(id=pk).first()
+        if not run:
+            return Response({'error': 'Payroll run not found'}, status=404)
+
+        snap = getattr(run, 'snapshot', None)
+        if not snap:
+            return Response({'error': 'Snapshot not found'}, status=404)
+
+        return Response({
+            'run_id': run.id,
+            'employee_name': run.employee.user.name,
+            'employee_cpf': run.employee.cpf,
+            'employee_role': run.employee.role,
+            'enterprise_name': run.employee.enterprise.name,
+            'enterprise_cnpj': run.employee.enterprise.cnpj,
+            'competence': run.competence,
+            'status': run.status,
+            'gross_salary': snap.gross_salary,
+            'net_salary': snap.net_salary,
+            'earnings': snap.earnings,
+            'deductions': snap.deductions,
+            'time_summary': snap.time_summary,
+            'hash': snap.hash_id
+        })

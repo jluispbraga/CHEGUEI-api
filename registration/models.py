@@ -8,6 +8,20 @@ class Enterprise(BaseModel):
         max_length=256,
         null=False,
     )
+    legal_name = models.CharField(
+        db_column='legal_name',
+        max_length=256,
+        null=True,
+        blank=True,
+        verbose_name='Razão Social'
+    )
+    cnpj = models.CharField(
+        db_column='cnpj',
+        max_length=18,
+        null=True,
+        blank=True,
+        verbose_name='CNPJ'
+    )
 
     class Meta:
         managed = True
@@ -23,6 +37,46 @@ class Employee(BaseModel):
         db_column='registration',
         null=True,
         max_length=256,
+    )
+    cpf = models.CharField(
+        db_column='cpf',
+        max_length=14,
+        null=True,
+        blank=True,
+        verbose_name='CPF'
+    )
+    role = models.CharField(
+        db_column='role',
+        max_length=150,
+        null=True,
+        blank=True,
+        verbose_name='Cargo'
+    )
+    base_salary = models.DecimalField(
+        db_column='base_salary',
+        max_digits=10,
+        decimal_places=2,
+        default=0.00,
+        verbose_name='Salário Base'
+    )
+    transport_voucher = models.BooleanField(
+        db_column='transport_voucher',
+        default=False,
+        verbose_name='Optante Vale Transporte'
+    )
+    transport_voucher_daily_rate = models.DecimalField(
+        db_column='transport_voucher_daily_rate',
+        max_digits=8,
+        decimal_places=2,
+        default=0.00,
+        verbose_name='Valor Diário VT'
+    )
+    transport_voucher_discount_percentage = models.DecimalField(
+        db_column='transport_voucher_discount_percentage',
+        max_digits=5,
+        decimal_places=2,
+        default=6.00,
+        verbose_name='Taxa de Desconto VT (%)'
     )
     user = models.ForeignKey(
         'core.User',

@@ -10,6 +10,10 @@ class EnterpriseView(viewsets.ModelViewSet):
     ordering = ('-id',)
 
 
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework import status
+
 class EmployeeView(viewsets.ModelViewSet):
     queryset = models.Employee.objects.all()
     serializer_class = serializers.EmployeeSerializer
@@ -19,6 +23,24 @@ class EmployeeView(viewsets.ModelViewSet):
 
     queryset = queryset.prefetch_related('user', 'enterprise')
     permit_list_expands = ['user', 'enterprise']
+
+    @action(detail=False, methods=['post'])
+    def login(self, request):
+        from django.contrib.auth import authenticate
+        username = request.data.get('username')
+        password = request.data.get('password')
+        user = authenticate(username=username, password=password)
+        if user is not None:
+            employee = models.Employee.objects.filter(user=user, active=True).first()
+            if employee:
+                from rest_framework.authtoken.models import Token
+                token, _ = Token.objects.get_or_create(user=user)
+                serializer = self.get_serializer(employee)
+                data = serializer.data
+                data['token'] = token.key
+                return Response(data)
+            return Response({"error": "Funcionário não encontrado ou inativo."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"error": "Credenciais inválidas."}, status=status.HTTP_401_UNAUTHORIZED)
 
 class BeatView(viewsets.ModelViewSet):
     queryset = models.Beat.objects.all()
@@ -30,6 +52,8 @@ class BeatView(viewsets.ModelViewSet):
 class EmployeeBeatView(viewsets.ModelViewSet):
     queryset = models.EmployeeBeat.objects.all()
     serializer_class = serializers.EmployeeBeatSerializer
-    filterset_class = filters.BeatFilters
+    filterset_class = filters.EmployeeBeatFilters
     ordering_fields = '__all__'
     ordering = ('-id',)
+
+    permit_list_expands = ['beat']

@@ -12,8 +12,7 @@ GTE = 'gte'
 LTE = 'lte'
 
 class BaseFilter(filters.FilterSet):
-    limit = filters.NumberFilter(field_name='limit', lookup_expr=EQUALS)
-    offset = filters.NumberFilter(field_name='offset', lookup_expr=EQUALS)
+    pass
 
 class UserFilters(filters.FilterSet):
     name = filters.CharFilter(field_name='name', lookup_expr=ICONTAINS)

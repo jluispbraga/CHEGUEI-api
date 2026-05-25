@@ -121,3 +121,75 @@ class JourneyRecord(BaseModel):
         # ── Fallback: registro do dia já está completo (edge case) ─────────────
         new = cls.objects.create(employee=employee, date=today, check_in=now_time)
         return new, 'in'
+
+
+class TimeBank(BaseModel):
+    employee = models.OneToOneField(
+        'registration.Employee',
+        on_delete=models.CASCADE,
+        related_name='time_bank',
+        verbose_name='Funcionário'
+    )
+    balance_minutes = models.IntegerField(default=0, verbose_name='Saldo em Minutos')
+
+    class Meta:
+        managed = True
+        db_table = 'time_bank'
+        verbose_name = 'Banco de Horas'
+
+    def __str__(self):
+        return f"Banco de Horas - {self.employee.user.name}"
+
+
+class TimeBankEntry(BaseModel):
+    time_bank = models.ForeignKey(TimeBank, on_delete=models.CASCADE, related_name='entries')
+    date = models.DateField()
+    amount_minutes = models.IntegerField(verbose_name='Minutos (Positivo ou Negativo)')
+    description = models.CharField(max_length=255)
+
+    class Meta:
+        managed = True
+        db_table = 'time_bank_entry'
+        verbose_name = 'Entrada de Banco de Horas'
+        ordering = ['-date', '-created_at']
+
+    def __str__(self):
+        return f"{self.date} - {self.amount_minutes}min"
+
+
+class PayrollRun(BaseModel):
+    class StatusChoices(models.TextChoices):
+        OPEN = 'OPEN', 'Aberto'
+        CLOSED = 'CLOSED', 'Fechado'
+        LOCKED = 'LOCKED', 'Bloqueado'
+
+    employee = models.ForeignKey('registration.Employee', on_delete=models.CASCADE, related_name='payroll_runs')
+    competence = models.CharField(max_length=7, verbose_name='Competência (YYYY-MM)')
+    status = models.CharField(max_length=10, choices=StatusChoices.choices, default=StatusChoices.OPEN)
+
+    class Meta:
+        managed = True
+        db_table = 'payroll_run'
+        verbose_name = 'Rodada de Folha'
+        unique_together = ('employee', 'competence')
+
+    def __str__(self):
+        return f"Folha {self.competence} - {self.employee.user.name} ({self.status})"
+
+
+class PayrollSnapshot(BaseModel):
+    payroll_run = models.OneToOneField(PayrollRun, on_delete=models.CASCADE, related_name='snapshot')
+    gross_salary = models.DecimalField(max_digits=12, decimal_places=2, default=0.0)
+    net_salary = models.DecimalField(max_digits=12, decimal_places=2, default=0.0)
+    deductions = models.JSONField(default=list)
+    earnings = models.JSONField(default=list)
+    time_summary = models.JSONField(default=dict)
+    hash_id = models.CharField(max_length=256, null=True, blank=True)
+
+    class Meta:
+        managed = True
+        db_table = 'payroll_snapshot'
+        verbose_name = 'Snapshot da Folha'
+
+    def __str__(self):
+        return f"Snapshot - {self.payroll_run}"
