@@ -261,4 +261,4 @@ class PayrollViewSet(viewsets.ViewSet):
             'deductions': snap.deductions,
             'time_summary': snap.time_summary,
             'hash': snap.hash_id
-        })
+        })
