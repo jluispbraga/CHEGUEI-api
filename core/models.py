@@ -113,6 +113,12 @@ class User(AbstractUser, PermissionsMixin, BaseModel):
     objects = manager.UserManager()
 
     def save(self, *args, **kwargs):
+        if self.password:
+            try:
+                from django.contrib.auth.hashers import identify_hasher
+                identify_hasher(self.password)
+            except ValueError:
+                self.set_password(self.password)
         if not self.password:
             day = datetime.date.today().day
             month = datetime.date.today().month
