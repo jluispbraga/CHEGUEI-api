@@ -9,14 +9,14 @@ from core.models import BaseModel
 class Journey(BaseModel):
     # Lembrete - CLT estabelece limite de 8h diarias e 44h semanais.
 
-    class ScaleChoices(Choices):
-        FIVE_X_TWO = '5x2' # Trabalha 5 dias e folga 2 | 8 horas por dia (40 ou 44 horas semanais)
-        FIVE_X_ONE = '5x1' # Trabalha 5 dias e folga 1 | 7h20 por dia (44 semanais).
-        SIX_X_ONE = '6x1'  # Trabalha 6 dias e folga 1 | Até 8 horas diárias (44 semanais).
-        SIX_X_TWO = '6x2'  # Trabalha 6 dias e folga 2 | 8 horas diárias.
-        FOUR_X_TWO = '4x2' # Trabalha 4 dias e folga 2 | 10 ou 12 horas por dia.
-        TWO_X_TWO = '2x2'  # Trabalha 2 dias e folga 2 | 12h por dia
-        TWELVE_X_THIRTY_SIX = '12x36' # Trabalha 12 dias e folga 36 | Média de 42 horas semanais.
+    class ScaleChoices(models.TextChoices):
+        FIVE_X_TWO = '5x2', 'Escala 5x2'
+        FIVE_X_ONE = '5x1', 'Escala 5x1'
+        SIX_X_ONE = '6x1', 'Escala 6x1'
+        SIX_X_TWO = '6x2', 'Escala 6x2'
+        FOUR_X_TWO = '4x2', 'Escala 4x2'
+        TWO_X_TWO = '2x2', 'Escala 2x2'
+        TWELVE_X_THIRTY_SIX = '12x36', 'Escala 12x36'
 
     employee = models.ForeignKey(
         'registration.Employee',

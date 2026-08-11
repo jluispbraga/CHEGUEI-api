@@ -1,5 +1,5 @@
 from django.contrib.auth.hashers import make_password
-from django.contrib.auth.models import AbstractUser, PermissionsMixin, Group
+from django.contrib.auth.models import AbstractUser, PermissionsMixin, Group as AuthGroup
 from django.db import models
 from django.db.models.signals import post_migrate
 from django.dispatch import receiver
@@ -44,6 +44,18 @@ class BaseModel(models.Model):
         abstract = True
         managed = True
         default_permissions = ('add', 'change', 'delete', 'view')
+
+class Group(AuthGroup):
+
+    is_active = models.BooleanField(
+        db_column='is_active',
+        default=True,
+        null=False
+    )
+
+    class Meta:
+        managed = True
+        db_table = 'groups'
 
 class User(AbstractUser, PermissionsMixin, BaseModel):
     first_name = None
@@ -105,7 +117,6 @@ class User(AbstractUser, PermissionsMixin, BaseModel):
     class Meta:
         managed = True
         db_table = 'users'
-
 
 class UserGroup(models.Model):
     id = models.BigAutoField(

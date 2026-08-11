@@ -39,7 +39,7 @@ class UserGroupView(viewsets.ModelViewSet):
 
 
 class GroupView(viewsets.ModelViewSet):
-    queryset = auth_models.Group.objects.all()
+    queryset = models.Group.objects.all()
     serializer_class = serializers.GroupSerializer
     filterset_class = filters.GroupFilters
     ordering_fields = '__all__'
