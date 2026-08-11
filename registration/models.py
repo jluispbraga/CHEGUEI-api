@@ -80,13 +80,13 @@ class Employee(BaseModel):
     )
     user = models.ForeignKey(
         'core.User',
-        on_delete=models.DO_NOTHING,
+        on_delete=models.CASCADE,
         db_column='user_id',
         null=False,
     )
     enterprise = models.ForeignKey(
         'registration.Enterprise',
-        on_delete=models.DO_NOTHING,
+        on_delete=models.CASCADE,
         db_column='enterprise_id',
         null=False,
     )
@@ -131,13 +131,13 @@ class EmployeeBeat(BaseModel):
     )
     employee = models.ForeignKey(
         'registration.Employee',
-        on_delete=models.DO_NOTHING,
+        on_delete=models.CASCADE,
         db_column='employee_id',
         related_name='employees_beat',
     )
     beat = models.ForeignKey(
         'registration.Beat',
-        on_delete=models.DO_NOTHING,
+        on_delete=models.CASCADE,
         db_column='beat_id',
         related_name='employees_beat',
     )
