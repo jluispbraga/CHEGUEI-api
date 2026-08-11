@@ -12,7 +12,6 @@ from datetime import datetime, date, timedelta
 class JourneyView(viewsets.ModelViewSet):
     queryset = models.Journey.objects.all()
     serializer_class = serializers.JourneySerializer
-    filterset_class = filters.JourneyFilter
     ordering_fields = '__all__'
     ordering = ('-id',)
 
