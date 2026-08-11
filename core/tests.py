@@ -1,3 +1,41 @@
 from django.test import TestCase
+from django.contrib.auth.models import Group
+from django.db import connection
+from rest_framework.test import APIRequestFactory
+from core.serializers import GroupSerializer
+from core.filters import GroupFilters
 
-# Create your tests here.
+class GroupModelTestCase(TestCase):
+    def test_group_has_is_active_column_and_default(self):
+        group = Group.objects.create(name="Test Group")
+        self.assertTrue(hasattr(group, "is_active"))
+        self.assertTrue(group.is_active)
+
+        # Check DB table name
+        self.assertEqual(Group._meta.db_table, "auth_group")
+
+        # Verify DB column in auth_group
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT is_active FROM auth_group WHERE id = %s", [group.id])
+            row = cursor.fetchone()
+            self.assertIsNotNone(row)
+            self.assertTrue(row[0])
+
+    def test_group_serializer_includes_is_active(self):
+        group = Group.objects.create(name="Active Group", is_active=True)
+        serializer = GroupSerializer(group)
+        self.assertIn("is_active", serializer.data)
+        self.assertTrue(serializer.data["is_active"])
+
+    def test_group_filter_by_is_active(self):
+        g1 = Group.objects.create(name="Active Group", is_active=True)
+        g2 = Group.objects.create(name="Inactive Group", is_active=False)
+
+        qs = Group.objects.all()
+        f_active = GroupFilters({'is_active': 'true'}, queryset=qs)
+        self.assertIn(g1, f_active.qs)
+        self.assertNotIn(g2, f_active.qs)
+
+        f_inactive = GroupFilters({'is_active': 'false'}, queryset=qs)
+        self.assertIn(g2, f_inactive.qs)
+        self.assertNotIn(g1, f_inactive.qs)

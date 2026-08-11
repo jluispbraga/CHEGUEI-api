@@ -8,6 +8,15 @@ from core import manager
 
 import datetime
 
+Group.add_to_class(
+    'is_active',
+    models.BooleanField(
+        db_column='is_active',
+        default=True,
+        null=False
+    )
+)
+
 @receiver(post_migrate)
 def create_default_user(sender, **kwargs):
     if not User.objects.filter(username="admin").exists():

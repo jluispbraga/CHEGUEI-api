@@ -40,10 +40,12 @@ class UserGroupFilters(filters.FilterSet):
 
 class GroupFilters(filters.FilterSet):
     name = filters.CharFilter(field_name='name', lookup_expr=ICONTAINS)
+    is_active = filters.BooleanFilter(field_name='is_active')
 
     class Meta:
         model = models.Group
         fields = '__all__'
+
 
 class PermissionFilters(BaseFilter):
     name = filters.CharFilter(field_name='name', lookup_expr=ICONTAINS)

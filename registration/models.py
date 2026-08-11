@@ -100,6 +100,7 @@ class Employee(BaseModel):
         db_table = 'employees'
 
 
+
 class Beat(BaseModel):
     class TYPE(models.TextChoices):
         ENTRY = 'en', 'Entrada',
