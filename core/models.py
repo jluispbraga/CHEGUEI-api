@@ -1,5 +1,5 @@
 from django.contrib.auth.hashers import make_password
-from django.contrib.auth.models import AbstractUser, PermissionsMixin, Group as AuthGroup
+from django.contrib.auth.models import AbstractUser, PermissionsMixin, Group
 from django.db import models
 from django.db.models.signals import post_migrate
 from django.dispatch import receiver
@@ -7,6 +7,26 @@ from django.dispatch import receiver
 from core import manager
 
 import datetime
+
+Group.add_to_class(
+    'is_active',
+    models.BooleanField(
+        db_column='is_active',
+        default=True,
+        null=False
+    )
+)
+
+if not hasattr(Group, 'is_active'):
+    Group.add_to_class(
+        'is_active',
+        models.BooleanField(
+            db_column='is_active',
+            default=True,
+            null=False
+        )
+    )
+
 
 @receiver(post_migrate)
 def create_default_user(sender, **kwargs):
@@ -44,18 +64,6 @@ class BaseModel(models.Model):
         abstract = True
         managed = True
         default_permissions = ('add', 'change', 'delete', 'view')
-
-class Group(AuthGroup):
-
-    is_active = models.BooleanField(
-        db_column='is_active',
-        default=True,
-        null=False
-    )
-
-    class Meta:
-        managed = True
-        db_table = 'groups'
 
 class User(AbstractUser, PermissionsMixin, BaseModel):
     first_name = None
