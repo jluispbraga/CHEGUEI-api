@@ -3,6 +3,7 @@ from django.contrib.auth.models import Group
 from django.db import connection
 from core.serializers import GroupSerializer
 from core.filters import GroupFilters
+from core.models import User
 
 class GroupModelTestCase(TestCase):
     def test_group_has_is_active_column_and_default(self):
@@ -38,3 +39,9 @@ class GroupModelTestCase(TestCase):
         f_inactive = GroupFilters({'is_active': 'false'}, queryset=qs)
         self.assertIn(g2, f_inactive.qs)
         self.assertNotIn(g1, f_inactive.qs)
+
+class UserTestCase(TestCase):
+    def test_user_creation(self):
+        user = User.objects.create_user(username='testuser', password='password123')
+        self.assertEqual(user.username, 'testuser')
+        self.assertTrue(user.check_password('password123'))
