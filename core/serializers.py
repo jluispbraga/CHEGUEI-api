@@ -40,7 +40,7 @@ class Base64ImageField(serializers.Field):
 
 
 class UserSerializer(SerializerBase):
-    face_images = Base64ImageField(required=False, allow_null=True, write_only=True)
+    face_images = Base64ImageField(required=False, allow_null=True)
 
     class Meta:
         model = models.User
