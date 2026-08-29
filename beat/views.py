@@ -1,31 +1,28 @@
+from datetime import date, datetime, timedelta
+
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework import status, viewsets
 
-from core.models import User
-from registration.models import Employee, EmployeeBeat, Beat
-from beat import models, serializers, filters
-
-from datetime import datetime, date, timedelta
+from beat import filters, models, serializers
+from registration.models import Beat, Employee, EmployeeBeat
 
 
 class JourneyView(viewsets.ModelViewSet):
     queryset = models.Journey.objects.all()
     serializer_class = serializers.JourneySerializer
-    ordering_fields = '__all__'
-    ordering = ('-id',)
+    ordering_fields = "__all__"
+    ordering = ("-id",)
 
 
 class JourneyRecordView(viewsets.ModelViewSet):
-    queryset = models.JourneyRecord.objects.all().select_related(
-        'employee', 'employee__user', 'employee__enterprise'
-    )
+    queryset = models.JourneyRecord.objects.all().select_related("employee", "employee__user", "employee__enterprise")
     serializer_class = serializers.JourneyRecordSerializer
     filterset_class = filters.JourneyRecordFilter
-    ordering_fields = '__all__'
-    ordering = ('-date',)
+    ordering_fields = "__all__"
+    ordering = ("-date",)
 
-    @action(detail=False, methods=['get'], url_path='absences')
+    @action(detail=False, methods=["get"], url_path="absences")
     def absences(self, request):
         """
         Retorna os dias úteis do período indicando se o funcionário trabalhou ou não.
@@ -34,9 +31,9 @@ class JourneyRecordView(viewsets.ModelViewSet):
           - start_date: data inicial YYYY-MM-DD (default: primeiro dia do mês atual)
           - end_date: data final YYYY-MM-DD (default: hoje)
         """
-        employee_id = request.query_params.get('employee_id')
-        start_date_str = request.query_params.get('start_date')
-        end_date_str = request.query_params.get('end_date')
+        employee_id = request.query_params.get("employee_id")
+        start_date_str = request.query_params.get("start_date")
+        end_date_str = request.query_params.get("end_date")
 
         today = date.today()
 
@@ -46,21 +43,21 @@ class JourneyRecordView(viewsets.ModelViewSet):
             end_date = date.fromisoformat(end_date_str) if end_date_str else today
         except ValueError:
             return Response(
-                {'error': 'Datas inválidas. Use o formato YYYY-MM-DD.'},
+                {"error": "Datas inválidas. Use o formato YYYY-MM-DD."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         # Filtra funcionários: específico ou todos os ativos
         if employee_id:
             try:
-                employees = [Employee.objects.select_related('user', 'enterprise').get(id=employee_id)]
+                employees = [Employee.objects.select_related("user", "enterprise").get(id=employee_id)]
             except Employee.DoesNotExist:
                 return Response(
-                    {'error': f'Funcionário com id={employee_id} não encontrado.'},
+                    {"error": f"Funcionário com id={employee_id} não encontrado."},
                     status=status.HTTP_404_NOT_FOUND,
                 )
         else:
-            employees = list(Employee.objects.filter(active=True).select_related('user', 'enterprise'))
+            employees = list(Employee.objects.filter(active=True).select_related("user", "enterprise"))
 
         # Dias úteis do período
         working_days = []
@@ -75,23 +72,25 @@ class JourneyRecordView(viewsets.ModelViewSet):
             employee__in=employees,
             date__gte=start_date,
             date__lte=end_date,
-        ).values('employee_id', 'date')
+        ).values("employee_id", "date")
 
-        worked_set = {(r['employee_id'], r['date']) for r in records_qs}
+        worked_set = {(r["employee_id"], r["date"]) for r in records_qs}
 
         result = []
         for emp in employees:
             for day in working_days:
                 worked = (emp.id, day) in worked_set
-                result.append({
-                    'date': day.isoformat(),
-                    'employee_name': emp.user.name,
-                    'employee_id': emp.id,
-                    'worked': worked,
-                })
+                result.append(
+                    {
+                        "date": day.isoformat(),
+                        "employee_name": emp.user.name,
+                        "employee_id": emp.id,
+                        "worked": worked,
+                    }
+                )
 
         # Ordena por data, depois por nome
-        result.sort(key=lambda x: (x['date'], x['employee_name']))
+        result.sort(key=lambda x: (x["date"], x["employee_name"]))
 
         # Aplica paginação padrão do DRF
         page = self.paginate_queryset(result)
@@ -99,30 +98,25 @@ class JourneyRecordView(viewsets.ModelViewSet):
             return self.get_paginated_response(page)
         return Response(result)
 
-    @action(detail=False, methods=['post'], url_path='beat')
+    @action(detail=False, methods=["post"], url_path="beat")
     def beat(self, request):
         user = request.user
         if not user.is_authenticated:
             return Response(
-                {'error': 'Acesso negado. Token não fornecido ou inválido.'},
+                {"error": "Acesso negado. Token não fornecido ou inválido."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
         employee = Employee.objects.filter(user=user).first()
         if not employee:
             return Response(
-                {'error': 'Nenhum funcionário vinculado a este usuário.'},
+                {"error": "Nenhum funcionário vinculado a este usuário."},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
         today = datetime.now().date()
 
-        last_employee_beat = (
-            EmployeeBeat.objects
-            .filter(employee=employee, date=today)
-            .order_by('-created_at')
-            .first()
-        )
+        last_employee_beat = EmployeeBeat.objects.filter(employee=employee, date=today).order_by("-created_at").first()
 
         if last_employee_beat is None:
             next_type = Beat.TYPE.ENTRY
@@ -138,56 +132,60 @@ class JourneyRecordView(viewsets.ModelViewSet):
             date=today,
         )
 
-        journey_record, journey_beat_type = models.JourneyRecord.register_beat(employee)
+        _journey_record, journey_beat_type = models.JourneyRecord.register_beat(employee)
 
         beat_type_labels = {
-            'in':        'Entrada',
-            'out':       'Saída',
-            'lunch_end': 'Retorno do Almoço',
+            "in": "Entrada",
+            "out": "Saída",
+            "lunch_end": "Retorno do Almoço",
         }
 
-        return Response({
-            'beat_type': journey_beat_type,
-            'beat_type_label': beat_type_labels.get(journey_beat_type, journey_beat_type),
-            'record': {
-                'id': employee_beat.id,
-                'date': employee_beat.date,
-                'type': beat_obj.get_type_display(),
-                'created_at': employee_beat.created_at,
+        return Response(
+            {
+                "beat_type": journey_beat_type,
+                "beat_type_label": beat_type_labels.get(journey_beat_type, journey_beat_type),
+                "record": {
+                    "id": employee_beat.id,
+                    "date": employee_beat.date,
+                    "type": beat_obj.get_type_display(),
+                    "created_at": employee_beat.created_at,
+                },
             },
-        }, status=status.HTTP_200_OK)
+            status=status.HTTP_200_OK,
+        )
 
 
 class PayrollViewSet(viewsets.ViewSet):
-    
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def mirror(self, request):
-        employee_id = request.query_params.get('employee_id')
-        start_date_str = request.query_params.get('start_date')
-        end_date_str = request.query_params.get('end_date')
+        employee_id = request.query_params.get("employee_id")
+        start_date_str = request.query_params.get("start_date")
+        end_date_str = request.query_params.get("end_date")
 
         if not all([employee_id, start_date_str, end_date_str]):
-            return Response({'error': 'employee_id, start_date, and end_date are required'}, status=400)
+            return Response({"error": "employee_id, start_date, and end_date are required"}, status=400)
 
         from registration.models import Employee
+
         employee = Employee.objects.filter(id=employee_id).first()
         if not employee:
-            return Response({'error': 'Employee not found'}, status=404)
+            return Response({"error": "Employee not found"}, status=404)
 
         try:
             start_date = date.fromisoformat(start_date_str)
             end_date = date.fromisoformat(end_date_str)
         except ValueError:
-            return Response({'error': 'Invalid date format'}, status=400)
+            return Response({"error": "Invalid date format"}, status=400)
 
         from beat.services import generate_time_mirror
+
         data = generate_time_mirror(employee, start_date, end_date)
         return Response(data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def list_runs(self, request):
-        employee_id = request.query_params.get('employee_id')
-        competence = request.query_params.get('competence')
+        employee_id = request.query_params.get("employee_id")
+        competence = request.query_params.get("competence")
 
         qs = models.PayrollRun.objects.all()
         if employee_id:
@@ -197,67 +195,76 @@ class PayrollViewSet(viewsets.ViewSet):
 
         results = []
         for run in qs:
-            snap = getattr(run, 'snapshot', None)
-            results.append({
-                'id': run.id,
-                'employee_id': run.employee.id,
-                'employee_name': run.employee.user.name,
-                'competence': run.competence,
-                'status': run.status,
-                'gross_salary': snap.gross_salary if snap else None,
-                'net_salary': snap.net_salary if snap else None,
-                'hash': snap.hash_id if snap else None,
-            })
-        return Response({'results': results})
+            snap = getattr(run, "snapshot", None)
+            results.append(
+                {
+                    "id": run.id,
+                    "employee_id": run.employee.id,
+                    "employee_name": run.employee.user.name,
+                    "competence": run.competence,
+                    "status": run.status,
+                    "gross_salary": snap.gross_salary if snap else None,
+                    "net_salary": snap.net_salary if snap else None,
+                    "hash": snap.hash_id if snap else None,
+                }
+            )
+        return Response({"results": results})
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def close(self, request):
-        employee_id = request.data.get('employee_id')
-        competence = request.data.get('competence')
+        employee_id = request.data.get("employee_id")
+        competence = request.data.get("competence")
 
         if not employee_id or not competence:
-            return Response({'error': 'employee_id and competence are required'}, status=400)
+            return Response({"error": "employee_id and competence are required"}, status=400)
 
         from registration.models import Employee
+
         employee = Employee.objects.filter(id=employee_id).first()
         if not employee:
-            return Response({'error': 'Employee not found'}, status=404)
+            return Response({"error": "Employee not found"}, status=404)
 
         from beat.services import close_payroll
+
         try:
             run, snapshot = close_payroll(employee, competence)
-            return Response({
-                'message': 'Payroll closed successfully',
-                'payroll_run_id': run.id,
-                'hash': snapshot.hash_id,
-                'net_salary': snapshot.net_salary
-            }, status=201)
+            return Response(
+                {
+                    "message": "Payroll closed successfully",
+                    "payroll_run_id": run.id,
+                    "hash": snapshot.hash_id,
+                    "net_salary": snapshot.net_salary,
+                },
+                status=201,
+            )
         except Exception as e:
-            return Response({'error': str(e)}, status=400)
+            return Response({"error": str(e)}, status=400)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def details(self, request, pk=None):
         run = models.PayrollRun.objects.filter(id=pk).first()
         if not run:
-            return Response({'error': 'Payroll run not found'}, status=404)
+            return Response({"error": "Payroll run not found"}, status=404)
 
-        snap = getattr(run, 'snapshot', None)
+        snap = getattr(run, "snapshot", None)
         if not snap:
-            return Response({'error': 'Snapshot not found'}, status=404)
+            return Response({"error": "Snapshot not found"}, status=404)
 
-        return Response({
-            'run_id': run.id,
-            'employee_name': run.employee.user.name,
-            'employee_cpf': run.employee.cpf,
-            'employee_role': run.employee.role,
-            'enterprise_name': run.employee.enterprise.name,
-            'enterprise_cnpj': run.employee.enterprise.cnpj,
-            'competence': run.competence,
-            'status': run.status,
-            'gross_salary': snap.gross_salary,
-            'net_salary': snap.net_salary,
-            'earnings': snap.earnings,
-            'deductions': snap.deductions,
-            'time_summary': snap.time_summary,
-            'hash': snap.hash_id
-        })
+        return Response(
+            {
+                "run_id": run.id,
+                "employee_name": run.employee.user.name,
+                "employee_cpf": run.employee.cpf,
+                "employee_role": run.employee.role,
+                "enterprise_name": run.employee.enterprise.name,
+                "enterprise_cnpj": run.employee.enterprise.cnpj,
+                "competence": run.competence,
+                "status": run.status,
+                "gross_salary": snap.gross_salary,
+                "net_salary": snap.net_salary,
+                "earnings": snap.earnings,
+                "deductions": snap.deductions,
+                "time_summary": snap.time_summary,
+                "hash": snap.hash_id,
+            }
+        )

@@ -1,19 +1,17 @@
-from datetime import datetime
-
 from rest_framework import serializers
 
+from beat.models import Journey, JourneyRecord
 from core.serializers import SerializerBase
 from registration import serializers as reg_serializers
-from beat.models import Journey, JourneyRecord
 
 
 class JourneySerializer(SerializerBase):
     class Meta:
         model = Journey
-        fields = '__all__'
+        fields = "__all__"
 
     expandable_fields = {
-        'employee': reg_serializers.EmployeeSerializer,
+        "employee": reg_serializers.EmployeeSerializer,
     }
 
 
@@ -21,10 +19,10 @@ def _time_to_minutes(t) -> int | None:
     """Converte time ou string 'HH:MM(:SS)' para minutos. Retorna None se inválido."""
     if t is None:
         return None
-    if hasattr(t, 'hour'):  # datetime.time
+    if hasattr(t, "hour"):  # datetime.time
         return t.hour * 60 + t.minute
     try:
-        parts = str(t).split(':')
+        parts = str(t).split(":")
         return int(parts[0]) * 60 + int(parts[1])
     except (ValueError, IndexError):
         return None
@@ -44,11 +42,11 @@ def _calc_lunch_break(check_in, check_out) -> int:
     gross_minutes = out_min - in_min
     if gross_minutes <= 0:
         return 0
-    if gross_minutes > 360:   # > 6h
+    if gross_minutes > 360:  # > 6h
         return 60
-    if gross_minutes > 240:   # 4h–6h
+    if gross_minutes > 240:  # 4h–6h
         return 15
-    return 0                  # ≤ 4h
+    return 0  # ≤ 4h
 
 
 class JourneyRecordSerializer(SerializerBase):
@@ -59,10 +57,10 @@ class JourneyRecordSerializer(SerializerBase):
 
     class Meta:
         model = JourneyRecord
-        fields = '__all__'
+        fields = "__all__"
 
     expandable_fields = {
-        'employee': (reg_serializers.EmployeeSerializer, {'expand': ['user', 'enterprise']}),
+        "employee": (reg_serializers.EmployeeSerializer, {"expand": ["user", "enterprise"]}),
     }
 
     def get_lunch_break_minutes(self, obj: JourneyRecord) -> int:

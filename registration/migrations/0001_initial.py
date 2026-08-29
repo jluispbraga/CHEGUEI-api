@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -15,74 +14,109 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name='Beat',
+            name="Beat",
             fields=[
-                ('id', models.AutoField(db_column='id', primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True, db_column='created_at')),
-                ('updated_at', models.DateTimeField(auto_now_add=True, db_column='updated_at')),
-                ('type', models.CharField(choices=[('en', 'Entrada'), ('ex', 'Saída'), ('lu', 'Saída para almoço'), ('rl', 'Retorno do almoço')], db_column='type', max_length=2)),
+                ("id", models.AutoField(db_column="id", primary_key=True, serialize=False)),
+                ("created_at", models.DateTimeField(auto_now_add=True, db_column="created_at")),
+                ("updated_at", models.DateTimeField(auto_now_add=True, db_column="updated_at")),
+                (
+                    "type",
+                    models.CharField(
+                        choices=[
+                            ("en", "Entrada"),
+                            ("ex", "Saída"),
+                            ("lu", "Saída para almoço"),
+                            ("rl", "Retorno do almoço"),
+                        ],
+                        db_column="type",
+                        max_length=2,
+                    ),
+                ),
             ],
             options={
-                'db_table': 'beats',
-                'managed': True,
+                "db_table": "beats",
+                "managed": True,
             },
         ),
         migrations.CreateModel(
-            name='Enterprise',
+            name="Enterprise",
             fields=[
-                ('id', models.AutoField(db_column='id', primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True, db_column='created_at')),
-                ('updated_at', models.DateTimeField(auto_now_add=True, db_column='updated_at')),
-                ('name', models.CharField(db_column='name', max_length=256)),
+                ("id", models.AutoField(db_column="id", primary_key=True, serialize=False)),
+                ("created_at", models.DateTimeField(auto_now_add=True, db_column="created_at")),
+                ("updated_at", models.DateTimeField(auto_now_add=True, db_column="updated_at")),
+                ("name", models.CharField(db_column="name", max_length=256)),
             ],
             options={
-                'db_table': 'enterprises',
-                'managed': True,
+                "db_table": "enterprises",
+                "managed": True,
             },
         ),
         migrations.CreateModel(
-            name='Employee',
+            name="Employee",
             fields=[
-                ('id', models.AutoField(db_column='id', primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True, db_column='created_at')),
-                ('updated_at', models.DateTimeField(auto_now_add=True, db_column='updated_at')),
-                ('active', models.BooleanField(db_column='active', default=True)),
-                ('enrollment', models.CharField(db_column='registration', max_length=256, null=True)),
-                ('user', models.ForeignKey(db_column='user_id', on_delete=django.db.models.deletion.DO_NOTHING, to=settings.AUTH_USER_MODEL)),
+                ("id", models.AutoField(db_column="id", primary_key=True, serialize=False)),
+                ("created_at", models.DateTimeField(auto_now_add=True, db_column="created_at")),
+                ("updated_at", models.DateTimeField(auto_now_add=True, db_column="updated_at")),
+                ("active", models.BooleanField(db_column="active", default=True)),
+                ("enrollment", models.CharField(db_column="registration", max_length=256, null=True)),
+                (
+                    "user",
+                    models.ForeignKey(
+                        db_column="user_id", on_delete=django.db.models.deletion.DO_NOTHING, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
             ],
             options={
-                'db_table': 'employees',
-                'managed': True,
+                "db_table": "employees",
+                "managed": True,
             },
         ),
         migrations.CreateModel(
-            name='EmployeeBeat',
+            name="EmployeeBeat",
             fields=[
-                ('id', models.AutoField(db_column='id', primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True, db_column='created_at')),
-                ('updated_at', models.DateTimeField(auto_now_add=True, db_column='updated_at')),
-                ('date', models.DateField(db_column='date')),
-                ('beat', models.ForeignKey(db_column='beat_id', on_delete=django.db.models.deletion.DO_NOTHING, related_name='employees_beat', to='registration.beat')),
-                ('employee', models.ForeignKey(db_column='employee_id', on_delete=django.db.models.deletion.DO_NOTHING, related_name='employees_beat', to='registration.employee')),
+                ("id", models.AutoField(db_column="id", primary_key=True, serialize=False)),
+                ("created_at", models.DateTimeField(auto_now_add=True, db_column="created_at")),
+                ("updated_at", models.DateTimeField(auto_now_add=True, db_column="updated_at")),
+                ("date", models.DateField(db_column="date")),
+                (
+                    "beat",
+                    models.ForeignKey(
+                        db_column="beat_id",
+                        on_delete=django.db.models.deletion.DO_NOTHING,
+                        related_name="employees_beat",
+                        to="registration.beat",
+                    ),
+                ),
+                (
+                    "employee",
+                    models.ForeignKey(
+                        db_column="employee_id",
+                        on_delete=django.db.models.deletion.DO_NOTHING,
+                        related_name="employees_beat",
+                        to="registration.employee",
+                    ),
+                ),
             ],
             options={
-                'db_table': 'employees_beats',
-                'managed': True,
+                "db_table": "employees_beats",
+                "managed": True,
             },
         ),
         migrations.AddField(
-            model_name='employee',
-            name='registry',
-            field=models.ManyToManyField(through='registration.EmployeeBeat', to='registration.beat'),
+            model_name="employee",
+            name="registry",
+            field=models.ManyToManyField(through="registration.EmployeeBeat", to="registration.beat"),
         ),
         migrations.AddField(
-            model_name='beat',
-            name='registry',
-            field=models.ManyToManyField(through='registration.EmployeeBeat', to='registration.employee'),
+            model_name="beat",
+            name="registry",
+            field=models.ManyToManyField(through="registration.EmployeeBeat", to="registration.employee"),
         ),
         migrations.AddField(
-            model_name='employee',
-            name='enterprise',
-            field=models.ForeignKey(db_column='enterprise_id', on_delete=django.db.models.deletion.DO_NOTHING, to='registration.enterprise'),
+            model_name="employee",
+            name="enterprise",
+            field=models.ForeignKey(
+                db_column="enterprise_id", on_delete=django.db.models.deletion.DO_NOTHING, to="registration.enterprise"
+            ),
         ),
     ]

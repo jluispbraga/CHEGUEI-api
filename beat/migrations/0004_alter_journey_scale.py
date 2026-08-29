@@ -4,15 +4,26 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('beat', '0003_journeyrecord_lunch_fields'),
+        ("beat", "0003_journeyrecord_lunch_fields"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='journey',
-            name='scale',
-            field=models.CharField(choices=[('5x2', 'Five X Two'), ('5x1', 'Five X One'), ('6x1', 'Six X One'), ('6x2', 'Six X Two'), ('4x2', 'Four X Two'), ('2x2', 'Two X Two'), ('12x36', 'Twelve X Thirty Six')], default='6x1', max_length=100),
+            model_name="journey",
+            name="scale",
+            field=models.CharField(
+                choices=[
+                    ("5x2", "Five X Two"),
+                    ("5x1", "Five X One"),
+                    ("6x1", "Six X One"),
+                    ("6x2", "Six X Two"),
+                    ("4x2", "Four X Two"),
+                    ("2x2", "Two X Two"),
+                    ("12x36", "Twelve X Thirty Six"),
+                ],
+                default="6x1",
+                max_length=100,
+            ),
         ),
     ]

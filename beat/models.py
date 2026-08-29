@@ -1,4 +1,4 @@
-from datetime import datetime, date, timedelta
+from datetime import date, datetime
 
 from django.db import models
 from django.db.models import Choices
@@ -10,19 +10,19 @@ class Journey(BaseModel):
     # Lembrete - CLT estabelece limite de 8h diarias e 44h semanais.
 
     class ScaleChoices(models.TextChoices):
-        FIVE_X_TWO = '5x2', 'Escala 5x2'
-        FIVE_X_ONE = '5x1', 'Escala 5x1'
-        SIX_X_ONE = '6x1', 'Escala 6x1'
-        SIX_X_TWO = '6x2', 'Escala 6x2'
-        FOUR_X_TWO = '4x2', 'Escala 4x2'
-        TWO_X_TWO = '2x2', 'Escala 2x2'
-        TWELVE_X_THIRTY_SIX = '12x36', 'Escala 12x36'
+        FIVE_X_TWO = "5x2", "Escala 5x2"
+        FIVE_X_ONE = "5x1", "Escala 5x1"
+        SIX_X_ONE = "6x1", "Escala 6x1"
+        SIX_X_TWO = "6x2", "Escala 6x2"
+        FOUR_X_TWO = "4x2", "Escala 4x2"
+        TWO_X_TWO = "2x2", "Escala 2x2"
+        TWELVE_X_THIRTY_SIX = "12x36", "Escala 12x36"
 
     employee = models.ForeignKey(
-        'registration.Employee',
+        "registration.Employee",
         on_delete=models.DO_NOTHING,
-        db_column='user_id',
-        related_name='journeys',
+        db_column="user_id",
+        related_name="journeys",
     )
     scale = models.CharField(
         choices=ScaleChoices.choices,
@@ -30,47 +30,46 @@ class Journey(BaseModel):
         max_length=100,
     )
     start_time = models.TimeField(
-        verbose_name='Hora de início',
+        verbose_name="Hora de início",
     )
     end_time = models.TimeField(
-        verbose_name='Hora de término',
+        verbose_name="Hora de término",
     )
 
     class Meta:
         managed = True
-        db_table = 'journey'
-        verbose_name = 'Jornada'
+        db_table = "journey"
+        verbose_name = "Jornada"
 
     def __str__(self):
         return f"{self.employee} - {self.scale} ({self.start_time} às {self.end_time})"
 
 
 class JourneyRecord(BaseModel):
-
     class BeatChoices(Choices):
-        CHECK_IN = 'in', 'Entrada'
-        CHECK_OUT = 'out', 'Saída'
-        LUNCH_START = 'lunch_start', 'Saída para Almoço'
-        LUNCH_END = 'lunch_end', 'Retorno do Almoço'
+        CHECK_IN = "in", "Entrada"
+        CHECK_OUT = "out", "Saída"
+        LUNCH_START = "lunch_start", "Saída para Almoço"
+        LUNCH_END = "lunch_end", "Retorno do Almoço"
 
     employee = models.ForeignKey(
-        'registration.Employee',
+        "registration.Employee",
         on_delete=models.CASCADE,
-        related_name='journey_records',
-        verbose_name='Funcionário',
-        null=True
+        related_name="journey_records",
+        verbose_name="Funcionário",
+        null=True,
     )
     date = models.DateField()
     check_in = models.TimeField(null=True, blank=True)
-    lunch_start = models.TimeField(null=True, blank=True, verbose_name='Saída para Almoço')
-    lunch_end = models.TimeField(null=True, blank=True, verbose_name='Retorno do Almoço')
+    lunch_start = models.TimeField(null=True, blank=True, verbose_name="Saída para Almoço")
+    lunch_end = models.TimeField(null=True, blank=True, verbose_name="Retorno do Almoço")
     check_out = models.TimeField(null=True, blank=True)
 
     class Meta:
         managed = True
-        db_table = 'journey_record'
-        verbose_name = 'Registro de Jornada'
-        ordering = ['date', 'created_at']
+        db_table = "journey_record"
+        verbose_name = "Registro de Jornada"
+        ordering = ["date", "created_at"]
 
     def __str__(self):
         return f"{self.employee} - {self.date} ({self.check_in} às {self.check_out})"
@@ -87,71 +86,72 @@ class JourneyRecord(BaseModel):
         today = date.today()
         now_time = datetime.now().time()
 
-        record = cls.objects.filter(
-            employee=employee,
-            date=today,
-        ).order_by('created_at').first()
+        record = (
+            cls.objects.filter(
+                employee=employee,
+                date=today,
+            )
+            .order_by("created_at")
+            .first()
+        )
 
         # ── Batida 1: nenhum registro hoje → cria com check_in ────────────────
         if record is None:
             new = cls.objects.create(employee=employee, date=today, check_in=now_time)
-            return new, 'in'
+            return new, "in"
 
         # ── Batida 2: tem check_in, sem check_out → provisório (pode ser almoço)
         if record.check_in and not record.check_out and not record.lunch_start:
             record.check_out = now_time
-            record.save(update_fields=['check_out', 'updated_at'])
-            return record, 'out'
+            record.save(update_fields=["check_out", "updated_at"])
+            return record, "out"
 
         # ── Batida 3: tem check_in + check_out provisório → é almoço!
         #    Reclassifica check_out como lunch_start e registra lunch_end.
         if record.check_in and record.check_out and not record.lunch_start:
-            record.lunch_start = record.check_out   # retroativo
+            record.lunch_start = record.check_out  # retroativo
             record.lunch_end = now_time
             record.check_out = None
-            record.save(update_fields=['lunch_start', 'lunch_end', 'check_out', 'updated_at'])
-            return record, 'lunch_end'
+            record.save(update_fields=["lunch_start", "lunch_end", "check_out", "updated_at"])
+            return record, "lunch_end"
 
         # ── Batida 4: tem almoço registrado, sem check_out → fim do dia ───────
         if record.lunch_start and record.lunch_end and not record.check_out:
             record.check_out = now_time
-            record.save(update_fields=['check_out', 'updated_at'])
-            return record, 'out'
+            record.save(update_fields=["check_out", "updated_at"])
+            return record, "out"
 
         # ── Fallback: registro do dia já está completo (edge case) ─────────────
         new = cls.objects.create(employee=employee, date=today, check_in=now_time)
-        return new, 'in'
+        return new, "in"
 
 
 class TimeBank(BaseModel):
     employee = models.OneToOneField(
-        'registration.Employee',
-        on_delete=models.CASCADE,
-        related_name='time_bank',
-        verbose_name='Funcionário'
+        "registration.Employee", on_delete=models.CASCADE, related_name="time_bank", verbose_name="Funcionário"
     )
-    balance_minutes = models.IntegerField(default=0, verbose_name='Saldo em Minutos')
+    balance_minutes = models.IntegerField(default=0, verbose_name="Saldo em Minutos")
 
     class Meta:
         managed = True
-        db_table = 'time_bank'
-        verbose_name = 'Banco de Horas'
+        db_table = "time_bank"
+        verbose_name = "Banco de Horas"
 
     def __str__(self):
         return f"Banco de Horas - {self.employee.user.name}"
 
 
 class TimeBankEntry(BaseModel):
-    time_bank = models.ForeignKey(TimeBank, on_delete=models.CASCADE, related_name='entries')
+    time_bank = models.ForeignKey(TimeBank, on_delete=models.CASCADE, related_name="entries")
     date = models.DateField()
-    amount_minutes = models.IntegerField(verbose_name='Minutos (Positivo ou Negativo)')
+    amount_minutes = models.IntegerField(verbose_name="Minutos (Positivo ou Negativo)")
     description = models.CharField(max_length=255)
 
     class Meta:
         managed = True
-        db_table = 'time_bank_entry'
-        verbose_name = 'Entrada de Banco de Horas'
-        ordering = ['-date', '-created_at']
+        db_table = "time_bank_entry"
+        verbose_name = "Entrada de Banco de Horas"
+        ordering = ["-date", "-created_at"]
 
     def __str__(self):
         return f"{self.date} - {self.amount_minutes}min"
@@ -159,26 +159,26 @@ class TimeBankEntry(BaseModel):
 
 class PayrollRun(BaseModel):
     class StatusChoices(models.TextChoices):
-        OPEN = 'OPEN', 'Aberto'
-        CLOSED = 'CLOSED', 'Fechado'
-        LOCKED = 'LOCKED', 'Bloqueado'
+        OPEN = "OPEN", "Aberto"
+        CLOSED = "CLOSED", "Fechado"
+        LOCKED = "LOCKED", "Bloqueado"
 
-    employee = models.ForeignKey('registration.Employee', on_delete=models.CASCADE, related_name='payroll_runs')
-    competence = models.CharField(max_length=7, verbose_name='Competência (YYYY-MM)')
+    employee = models.ForeignKey("registration.Employee", on_delete=models.CASCADE, related_name="payroll_runs")
+    competence = models.CharField(max_length=7, verbose_name="Competência (YYYY-MM)")
     status = models.CharField(max_length=10, choices=StatusChoices.choices, default=StatusChoices.OPEN)
 
     class Meta:
         managed = True
-        db_table = 'payroll_run'
-        verbose_name = 'Rodada de Folha'
-        unique_together = ('employee', 'competence')
+        db_table = "payroll_run"
+        verbose_name = "Rodada de Folha"
+        unique_together = ("employee", "competence")
 
     def __str__(self):
         return f"Folha {self.competence} - {self.employee.user.name} ({self.status})"
 
 
 class PayrollSnapshot(BaseModel):
-    payroll_run = models.OneToOneField(PayrollRun, on_delete=models.CASCADE, related_name='snapshot')
+    payroll_run = models.OneToOneField(PayrollRun, on_delete=models.CASCADE, related_name="snapshot")
     gross_salary = models.DecimalField(max_digits=12, decimal_places=2, default=0.0)
     net_salary = models.DecimalField(max_digits=12, decimal_places=2, default=0.0)
     deductions = models.JSONField(default=list)
@@ -188,8 +188,8 @@ class PayrollSnapshot(BaseModel):
 
     class Meta:
         managed = True
-        db_table = 'payroll_snapshot'
-        verbose_name = 'Snapshot da Folha'
+        db_table = "payroll_snapshot"
+        verbose_name = "Snapshot da Folha"
 
     def __str__(self):
         return f"Snapshot - {self.payroll_run}"

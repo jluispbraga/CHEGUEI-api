@@ -5,33 +5,50 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('beat', '0001_initial'),
-        ('registration', '0001_initial'),
+        ("beat", "0001_initial"),
+        ("registration", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='journeyrecord',
-            options={'managed': True, 'ordering': ['date', 'created_at'], 'verbose_name': 'Registro de Jornada'},
+            name="journeyrecord",
+            options={"managed": True, "ordering": ["date", "created_at"], "verbose_name": "Registro de Jornada"},
         ),
         migrations.AlterUniqueTogether(
-            name='journeyrecord',
+            name="journeyrecord",
             unique_together=set(),
         ),
         migrations.AddField(
-            model_name='journeyrecord',
-            name='employee',
-            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.CASCADE, related_name='journey_records', to='registration.employee', verbose_name='Funcionário'),
+            model_name="journeyrecord",
+            name="employee",
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="journey_records",
+                to="registration.employee",
+                verbose_name="Funcionário",
+            ),
         ),
         migrations.AlterField(
-            model_name='journey',
-            name='scale',
-            field=models.CharField(choices=[('5x2', 'Five X Two'), ('5x1', 'Five X One'), ('6x1', 'Six X One'), ('6x2', 'Six X Two'), ('4x2', 'Four X Two'), ('2x2', 'Two X Two'), ('12x36', 'Twelve X Thirty Six')], default='6x1', max_length=100),
+            model_name="journey",
+            name="scale",
+            field=models.CharField(
+                choices=[
+                    ("5x2", "Five X Two"),
+                    ("5x1", "Five X One"),
+                    ("6x1", "Six X One"),
+                    ("6x2", "Six X Two"),
+                    ("4x2", "Four X Two"),
+                    ("2x2", "Two X Two"),
+                    ("12x36", "Twelve X Thirty Six"),
+                ],
+                default="6x1",
+                max_length=100,
+            ),
         ),
         migrations.RemoveField(
-            model_name='journeyrecord',
-            name='journey',
+            model_name="journeyrecord",
+            name="journey",
         ),
     ]

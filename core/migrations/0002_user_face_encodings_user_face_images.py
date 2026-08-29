@@ -4,20 +4,19 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('core', '0001_initial'),
+        ("core", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='user',
-            name='face_encodings',
+            model_name="user",
+            name="face_encodings",
             field=models.JSONField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='user',
-            name='face_images',
-            field=models.BinaryField(db_column='bl_face_images', null=True),
+            model_name="user",
+            name="face_images",
+            field=models.BinaryField(db_column="bl_face_images", null=True),
         ),
     ]

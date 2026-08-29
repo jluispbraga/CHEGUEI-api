@@ -4,15 +4,26 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('beat', '0007_alter_journey_scale'),
+        ("beat", "0007_alter_journey_scale"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='journey',
-            name='scale',
-            field=models.CharField(choices=[('5x2', 'Escala 5x2'), ('5x1', 'Escala 5x1'), ('6x1', 'Escala 6x1'), ('6x2', 'Escala 6x2'), ('4x2', 'Escala 4x2'), ('2x2', 'Escala 2x2'), ('12x36', 'Escala 12x36')], default='6x1', max_length=100),
+            model_name="journey",
+            name="scale",
+            field=models.CharField(
+                choices=[
+                    ("5x2", "Escala 5x2"),
+                    ("5x1", "Escala 5x1"),
+                    ("6x1", "Escala 6x1"),
+                    ("6x2", "Escala 6x2"),
+                    ("4x2", "Escala 4x2"),
+                    ("2x2", "Escala 2x2"),
+                    ("12x36", "Escala 12x36"),
+                ],
+                default="6x1",
+                max_length=100,
+            ),
         ),
     ]

@@ -4,23 +4,25 @@ from django_filters import rest_framework as filters
 
 from core import models
 
-ICONTAINS = 'icontains'
-LIKE = 'icontains'
-EQUALS = 'equals'
-EXACT = 'exact'
-GTE = 'gte'
-LTE = 'lte'
+ICONTAINS = "icontains"
+LIKE = "icontains"
+EQUALS = "equals"
+EXACT = "exact"
+GTE = "gte"
+LTE = "lte"
+
 
 class BaseFilter(filters.FilterSet):
     pass
 
+
 class UserFilters(filters.FilterSet):
-    name = filters.CharFilter(field_name='name', lookup_expr=ICONTAINS)
-    username = filters.CharFilter(field_name='username', lookup_expr=ICONTAINS)
-    email = filters.CharFilter(field_name='email', lookup_expr=ICONTAINS)
-    is_active = filters.BooleanFilter(field_name='is_active')
-    is_staff = filters.BooleanFilter(field_name='is_staff')
-    has_face_encodings = filters.BooleanFilter(method='filter_has_face_encodings')
+    name = filters.CharFilter(field_name="name", lookup_expr=ICONTAINS)
+    username = filters.CharFilter(field_name="username", lookup_expr=ICONTAINS)
+    email = filters.CharFilter(field_name="email", lookup_expr=ICONTAINS)
+    is_active = filters.BooleanFilter(field_name="is_active")
+    is_staff = filters.BooleanFilter(field_name="is_staff")
+    has_face_encodings = filters.BooleanFilter(method="filter_has_face_encodings")
 
     def filter_has_face_encodings(self, queryset, name, value):
         if value is True:
@@ -29,27 +31,29 @@ class UserFilters(filters.FilterSet):
 
     class Meta:
         model = models.User
-        fields = ['name', 'username', 'email', 'is_active', 'is_staff', 'has_face_encodings']
+        fields = ["name", "username", "email", "is_active", "is_staff", "has_face_encodings"]
+
 
 class UserGroupFilters(filters.FilterSet):
-    group = filters.CharFilter(field_name='group__name', lookup_expr=LIKE)
+    group = filters.CharFilter(field_name="group__name", lookup_expr=LIKE)
 
     class Meta:
         model = models.UserGroup
-        fields = ['group']
+        fields = ["group"]
+
 
 class GroupFilters(filters.FilterSet):
-    name = filters.CharFilter(field_name='name', lookup_expr=ICONTAINS)
-    is_active = filters.BooleanFilter(field_name='is_active')
+    name = filters.CharFilter(field_name="name", lookup_expr=ICONTAINS)
+    is_active = filters.BooleanFilter(field_name="is_active")
 
     class Meta:
         model = models.Group
-        fields = '__all__'
+        fields = "__all__"
 
 
 class PermissionFilters(BaseFilter):
-    name = filters.CharFilter(field_name='name', lookup_expr=ICONTAINS)
+    name = filters.CharFilter(field_name="name", lookup_expr=ICONTAINS)
 
     class Meta:
         model = auth_models.Permission
-        fields = '__all__'
+        fields = "__all__"
