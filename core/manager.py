@@ -8,6 +8,7 @@ class UserManager(BaseUserManager):
         if not username:
             raise ValueError("The given username must be set")
         username = self.model.normalize_username(username)
+        name = name if name is not None else username
         user = self.model(username=username, name=name, **extra_fields)
         user.set_password(raw_password=password)
         user.save(using=self._db)
