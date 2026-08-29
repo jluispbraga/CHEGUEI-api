@@ -1,13 +1,15 @@
 import base64
 
-from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from django.contrib.auth import models as auth_models
+from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from rest_framework import serializers
 
 from core import models
 
+
 class SerializerBase(FlexFieldsModelSerializer, serializers.ModelSerializer):
     pass
+
 
 class Base64ImageField(serializers.Field):
     def to_internal_value(self, data):
@@ -22,9 +24,7 @@ class Base64ImageField(serializers.Field):
                 raise serializers.ValidationError(
                     "face_images: valor inválido em base64. Envie a imagem em base64."
                 ) from e
-        raise serializers.ValidationError(
-            "face_images: esperado string base64 ou null."
-        )
+        raise serializers.ValidationError("face_images: esperado string base64 ou null.")
 
     def to_representation(self, value):
         try:
@@ -38,6 +38,7 @@ class Base64ImageField(serializers.Field):
         except Exception:
             return None
 
+
 class UserSerializer(SerializerBase):
     face_images = Base64ImageField(required=False, allow_null=True, write_only=True)
 
@@ -45,35 +46,36 @@ class UserSerializer(SerializerBase):
         model = models.User
         fields = [
             "id",
-			"last_login",
-			"is_superuser",
-			"is_staff",
-			"is_active",
-			"date_joined",
-			"created_at",
-			"updated_at",
-			"name",
-			"username",
-			"email",
-			"face_images",
-			"face_encodings",
-			"user_permissions",
-			"groups"
-            ]
+            "last_login",
+            "is_superuser",
+            "is_staff",
+            "is_active",
+            "date_joined",
+            "created_at",
+            "updated_at",
+            "name",
+            "username",
+            "email",
+            "face_images",
+            "face_encodings",
+            "user_permissions",
+            "groups",
+        ]
 
 
 class UserGroupSerializer(SerializerBase):
     class Meta:
         model = models.UserGroup
-        fields = '__all__'
+        fields = "__all__"
+
 
 class GroupSerializer(SerializerBase):
     class Meta:
         model = models.Group
-        fields = '__all__'
+        fields = "__all__"
+
 
 class PermissionSerializer(SerializerBase):
-
     class Meta:
         model = auth_models.Permission
-        fields = '__all__'
+        fields = "__all__"

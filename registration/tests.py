@@ -1,27 +1,21 @@
-from django.test import TestCase
-from rest_framework.test import APIClient
-from rest_framework import status
 from django.contrib.auth.models import Group
+from django.test import TestCase
+from rest_framework import status
+from rest_framework.test import APIClient
+
 from core.models import User
-from registration.models import Enterprise, Employee
+from registration.models import Employee, Enterprise
+
 
 class EmployeeAPITestCase(TestCase):
     def setUp(self):
         self.client = APIClient()
         self.group = Group.objects.create(name="Managers", is_active=True)
-        self.user = User.objects.create(
-            name="Employee Original",
-            username="emp_user",
-            email="emp@example.com"
-        )
+        self.user = User.objects.create(name="Employee Original", username="emp_user", email="emp@example.com")
         self.user.groups.add(self.group)
         self.enterprise = Enterprise.objects.create(name="Tech Corp")
         self.employee = Employee.objects.create(
-            user=self.user,
-            enterprise=self.enterprise,
-            enrollment="REG-001",
-            role="Dev",
-            base_salary=3000.00
+            user=self.user, enterprise=self.enterprise, enrollment="REG-001", role="Dev", base_salary=3000.00
         )
 
     def test_list_employees(self):
@@ -34,7 +28,7 @@ class EmployeeAPITestCase(TestCase):
         response = self.client.patch(
             f"/api/registration/employee/{self.employee.id}/",
             {"enrollment": "REG-999", "role": "Senior Dev"},
-            format="json"
+            format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.employee.refresh_from_db()
@@ -44,14 +38,8 @@ class EmployeeAPITestCase(TestCase):
     def test_patch_nested_user_dict(self):
         response = self.client.patch(
             f"/api/registration/employee/{self.employee.id}/",
-            {
-                "enrollment": "REG-002",
-                "user": {
-                    "name": "Employee Updated Name",
-                    "email": "updated@example.com"
-                }
-            },
-            format="json"
+            {"enrollment": "REG-002", "user": {"name": "Employee Updated Name", "email": "updated@example.com"}},
+            format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.employee.refresh_from_db()
@@ -62,9 +50,7 @@ class EmployeeAPITestCase(TestCase):
 
     def test_patch_top_level_user_fields(self):
         response = self.client.patch(
-            f"/api/registration/employee/{self.employee.id}/",
-            {"name": "Top Level Updated Name"},
-            format="json"
+            f"/api/registration/employee/{self.employee.id}/", {"name": "Top Level Updated Name"}, format="json"
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.user.refresh_from_db()

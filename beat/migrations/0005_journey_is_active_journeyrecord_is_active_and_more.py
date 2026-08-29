@@ -4,25 +4,36 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('beat', '0004_alter_journey_scale'),
+        ("beat", "0004_alter_journey_scale"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='journey',
-            name='is_active',
-            field=models.BooleanField(db_column='is_active', default=True),
+            model_name="journey",
+            name="is_active",
+            field=models.BooleanField(db_column="is_active", default=True),
         ),
         migrations.AddField(
-            model_name='journeyrecord',
-            name='is_active',
-            field=models.BooleanField(db_column='is_active', default=True),
+            model_name="journeyrecord",
+            name="is_active",
+            field=models.BooleanField(db_column="is_active", default=True),
         ),
         migrations.AlterField(
-            model_name='journey',
-            name='scale',
-            field=models.CharField(choices=[('5x2', 'Five X Two'), ('5x1', 'Five X One'), ('6x1', 'Six X One'), ('6x2', 'Six X Two'), ('4x2', 'Four X Two'), ('2x2', 'Two X Two'), ('12x36', 'Twelve X Thirty Six')], default='6x1', max_length=100),
+            model_name="journey",
+            name="scale",
+            field=models.CharField(
+                choices=[
+                    ("5x2", "Five X Two"),
+                    ("5x1", "Five X One"),
+                    ("6x1", "Six X One"),
+                    ("6x2", "Six X Two"),
+                    ("4x2", "Four X Two"),
+                    ("2x2", "Two X Two"),
+                    ("12x36", "Twelve X Thirty Six"),
+                ],
+                default="6x1",
+                max_length=100,
+            ),
         ),
     ]

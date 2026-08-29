@@ -4,30 +4,29 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('registration', '0001_initial'),
+        ("registration", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='beat',
-            name='is_active',
-            field=models.BooleanField(db_column='is_active', default=True),
+            model_name="beat",
+            name="is_active",
+            field=models.BooleanField(db_column="is_active", default=True),
         ),
         migrations.AddField(
-            model_name='employee',
-            name='is_active',
-            field=models.BooleanField(db_column='is_active', default=True),
+            model_name="employee",
+            name="is_active",
+            field=models.BooleanField(db_column="is_active", default=True),
         ),
         migrations.AddField(
-            model_name='employeebeat',
-            name='is_active',
-            field=models.BooleanField(db_column='is_active', default=True),
+            model_name="employeebeat",
+            name="is_active",
+            field=models.BooleanField(db_column="is_active", default=True),
         ),
         migrations.AddField(
-            model_name='enterprise',
-            name='is_active',
-            field=models.BooleanField(db_column='is_active', default=True),
+            model_name="enterprise",
+            name="is_active",
+            field=models.BooleanField(db_column="is_active", default=True),
         ),
     ]
