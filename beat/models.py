@@ -20,7 +20,7 @@ class Journey(BaseModel):
 
     employee = models.ForeignKey(
         "registration.Employee",
-        on_delete=models.DO_NOTHING,
+        on_delete=models.CASCADE,
         db_column="user_id",
         related_name="journeys",
     )

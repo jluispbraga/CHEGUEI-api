@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.test import TestCase, override_settings
 
+from beat.models import Journey
 from beat.services import _time_diff_hours, generate_time_mirror
 from core.models import User
 from registration.models import Employee, Enterprise
@@ -68,6 +69,20 @@ class JourneyRecordTestCase(TestCase):
             HTTP_X_HARDWARE_API_KEY="anything",
         )
         self.assertEqual(response.status_code, 401)
+
+    def test_journey_cascade_delete(self):
+        user = User.objects.create_user(username="journey_user", password="password123")
+        enterprise = Enterprise.objects.create(name="Empresa Teste")
+        employee = Employee.objects.create(user=user, enterprise=enterprise)
+        journey = Journey.objects.create(
+            employee=employee,
+            scale=Journey.ScaleChoices.FIVE_X_TWO,
+            start_time=datetime.time(8, 0),
+            end_time=datetime.time(17, 0),
+        )
+        self.assertEqual(Journey.objects.filter(id=journey.id).count(), 1)
+        employee.delete()
+        self.assertEqual(Journey.objects.filter(id=journey.id).count(), 0)
 
 
 class TimeMirrorTestCase(TestCase):
