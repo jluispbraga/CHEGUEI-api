@@ -1,8 +1,9 @@
 import datetime
+from decimal import Decimal
 
 from django.test import TestCase, override_settings
 
-from beat.services import generate_time_mirror
+from beat.services import _time_diff_hours, generate_time_mirror
 from core.models import User
 from registration.models import Employee, Enterprise
 
@@ -82,3 +83,15 @@ class TimeMirrorTestCase(TestCase):
         mirror = generate_time_mirror(employee, start_date, end_date)
         self.assertEqual(mirror["summary"]["total_absences"], 0.0)
         self.assertEqual(mirror["summary"]["total_delays"], 0.0)
+
+
+class TimeDiffHoursTestCase(TestCase):
+    def test_time_diff_hours_regular(self):
+        t1 = datetime.time(8, 0)
+        t2 = datetime.time(17, 0)
+        self.assertEqual(_time_diff_hours(t1, t2), Decimal("9.0"))
+
+    def test_time_diff_hours_night_shift(self):
+        t1 = datetime.time(22, 0)
+        t2 = datetime.time(6, 0)
+        self.assertEqual(_time_diff_hours(t1, t2), Decimal("8.0"))

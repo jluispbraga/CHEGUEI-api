@@ -14,6 +14,8 @@ def _time_diff_hours(t1, t2):
         return Decimal("0.0")
     dt1 = datetime.datetime.combine(datetime.date.today(), t1)
     dt2 = datetime.datetime.combine(datetime.date.today(), t2)
+    if dt2 < dt1:
+        dt2 += datetime.timedelta(days=1)
     diff = (dt2 - dt1).total_seconds() / 3600.0
     return Decimal(str(round(diff, 2)))
 
