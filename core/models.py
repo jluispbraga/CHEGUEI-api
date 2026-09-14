@@ -33,7 +33,7 @@ class BaseModel(models.Model):
         primary_key=True,
     )
     created_at = models.DateTimeField(db_column="created_at", auto_now_add=True)
-    updated_at = models.DateTimeField(db_column="updated_at", auto_now_add=True)
+    updated_at = models.DateTimeField(db_column="updated_at", auto_now=True)
     is_active = models.BooleanField(db_column="is_active", default=True, null=False)
 
     class Meta:

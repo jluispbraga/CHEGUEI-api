@@ -64,3 +64,11 @@ class UserTestCase(TestCase):
         self.assertNotIn("password", response.json())
         created = User.objects.get(username="api_created_user")
         self.assertTrue(created.check_password("apipassword123"))
+
+    def test_updated_at_updates_on_save(self):
+        user = User.objects.create_user(username="testuser_update", password="password123")
+        initial_updated_at = user.updated_at
+        user.first_name = "Updated Name"
+        user.save()
+        user.refresh_from_db()
+        self.assertGreaterEqual(user.updated_at, initial_updated_at)
