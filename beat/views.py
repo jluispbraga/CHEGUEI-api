@@ -205,7 +205,7 @@ class PayrollViewSet(viewsets.ViewSet):
         employee_id = request.query_params.get("employee_id")
         competence = request.query_params.get("competence")
 
-        qs = models.PayrollRun.objects.all()
+        qs = models.PayrollRun.objects.select_related("employee__user", "snapshot")
         if employee_id:
             qs = qs.filter(employee_id=employee_id)
         if competence:
