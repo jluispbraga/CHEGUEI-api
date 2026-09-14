@@ -82,10 +82,13 @@ def generate_time_mirror(employee, start_date, end_date):
             else:
                 extra_50 = diff
         elif diff < 0:
+            today_date = datetime.date.today()
             if not record:
-                absence = abs(diff)
+                if current_date < today_date:
+                    absence = abs(diff)
             else:
-                delay = abs(diff)
+                if current_date < today_date or record.check_out is not None:
+                    delay = abs(diff)
 
         total_normal += min(worked_today, expected_today)
         total_extra_50 += extra_50
