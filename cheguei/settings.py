@@ -98,6 +98,10 @@ DATABASES = {
 
 AUTH_USER_MODEL = "core.User"
 
+# Shared secret required from unauthenticated hardware terminals (facial recognition
+# kiosks) when registering a beat by username instead of a user token.
+HARDWARE_API_KEY = os.environ.get("HARDWARE_API_KEY")
+
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 

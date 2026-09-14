@@ -1,6 +1,6 @@
 import datetime
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from beat.services import generate_time_mirror
 from core.models import User
@@ -10,6 +10,63 @@ from registration.models import Employee, Enterprise
 class JourneyRecordTestCase(TestCase):
     def test_journey_record_str(self):
         self.assertTrue(True)
+
+    @override_settings(HARDWARE_API_KEY="test-hardware-key")
+    def test_beat_with_username_and_valid_device_key(self):
+        user = User.objects.create_user(username="hardware_user", password="password123")
+        enterprise = Enterprise.objects.create(name="Empresa Teste")
+        Employee.objects.create(user=user, enterprise=enterprise)
+
+        response = self.client.post(
+            "/api/beat/journey_record/beat/",
+            data={"username": "hardware_user"},
+            content_type="application/json",
+            HTTP_X_HARDWARE_API_KEY="test-hardware-key",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("beat_type", response.json())
+        self.assertIn("record", response.json())
+
+    @override_settings(HARDWARE_API_KEY="test-hardware-key")
+    def test_beat_with_username_rejects_missing_device_key(self):
+        user = User.objects.create_user(username="hardware_user_2", password="password123")
+        enterprise = Enterprise.objects.create(name="Empresa Teste")
+        Employee.objects.create(user=user, enterprise=enterprise)
+
+        response = self.client.post(
+            "/api/beat/journey_record/beat/",
+            data={"username": "hardware_user_2"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 401)
+
+    @override_settings(HARDWARE_API_KEY="test-hardware-key")
+    def test_beat_with_username_rejects_wrong_device_key(self):
+        user = User.objects.create_user(username="hardware_user_3", password="password123")
+        enterprise = Enterprise.objects.create(name="Empresa Teste")
+        Employee.objects.create(user=user, enterprise=enterprise)
+
+        response = self.client.post(
+            "/api/beat/journey_record/beat/",
+            data={"username": "hardware_user_3"},
+            content_type="application/json",
+            HTTP_X_HARDWARE_API_KEY="wrong-key",
+        )
+        self.assertEqual(response.status_code, 401)
+
+    @override_settings(HARDWARE_API_KEY=None)
+    def test_beat_with_username_rejects_when_key_unconfigured(self):
+        user = User.objects.create_user(username="hardware_user_4", password="password123")
+        enterprise = Enterprise.objects.create(name="Empresa Teste")
+        Employee.objects.create(user=user, enterprise=enterprise)
+
+        response = self.client.post(
+            "/api/beat/journey_record/beat/",
+            data={"username": "hardware_user_4"},
+            content_type="application/json",
+            HTTP_X_HARDWARE_API_KEY="anything",
+        )
+        self.assertEqual(response.status_code, 401)
 
 
 class TimeMirrorTestCase(TestCase):

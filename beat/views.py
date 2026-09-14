@@ -1,5 +1,7 @@
+import hmac
 from datetime import date, datetime, timedelta
 
+from django.conf import settings
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -101,17 +103,33 @@ class JourneyRecordView(viewsets.ModelViewSet):
     @action(detail=False, methods=["post"], url_path="beat")
     def beat(self, request):
         user = request.user
-        if not user.is_authenticated:
+        username = request.data.get("username") if hasattr(request, "data") and isinstance(request.data, dict) else None
+
+        if username:
+            device_key = request.headers.get("X-Hardware-Api-Key", "")
+            expected_key = settings.HARDWARE_API_KEY
+            if not expected_key or not hmac.compare_digest(device_key, expected_key):
+                return Response(
+                    {"error": "Acesso negado. Chave de dispositivo não fornecida ou inválida."},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+            employee = Employee.objects.filter(user__username=username).first()
+            if not employee:
+                return Response(
+                    {"error": f"Nenhum funcionário encontrado com o usuário '{username}'."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+        elif user and user.is_authenticated:
+            employee = Employee.objects.filter(user=user).first()
+            if not employee:
+                return Response(
+                    {"error": "Nenhum funcionário vinculado a este usuário."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+        else:
             return Response(
                 {"error": "Acesso negado. Token não fornecido ou inválido."},
                 status=status.HTTP_401_UNAUTHORIZED,
-            )
-
-        employee = Employee.objects.filter(user=user).first()
-        if not employee:
-            return Response(
-                {"error": "Nenhum funcionário vinculado a este usuário."},
-                status=status.HTTP_404_NOT_FOUND,
             )
 
         today = datetime.now().date()
