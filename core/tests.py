@@ -48,3 +48,19 @@ class UserTestCase(TestCase):
         user = User.objects.create_user(username="testuser", password="password123")
         self.assertEqual(user.username, "testuser")
         self.assertTrue(user.check_password("password123"))
+
+    def test_user_api_create_with_password(self):
+        response = self.client.post(
+            "/api/core/user/",
+            data={
+                "username": "api_created_user",
+                "name": "API User",
+                "email": "apiuser@test.com",
+                "password": "apipassword123",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertNotIn("password", response.json())
+        created = User.objects.get(username="api_created_user")
+        self.assertTrue(created.check_password("apipassword123"))

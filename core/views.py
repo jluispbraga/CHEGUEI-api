@@ -1,6 +1,5 @@
 from django.contrib.auth import authenticate, login
 from django.contrib.auth import models as auth_models
-from django.contrib.auth.hashers import make_password
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -26,10 +25,7 @@ class UserView(viewsets.ModelViewSet):
         return Response("Usuario não encontrado", status=status.HTTP_400_BAD_REQUEST)
 
     def create(self, request, *args, **kwargs):
-        if "password" in request.data:
-            request.data["password"] = make_password(request.data.get("password"))
-        user = super().create(request, *args, **kwargs)
-        return Response(user, status=status.HTTP_200_OK)
+        return super().create(request, *args, **kwargs)
 
 
 class UserGroupView(viewsets.ModelViewSet):
