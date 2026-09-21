@@ -41,6 +41,7 @@ class Base64ImageField(serializers.Field):
 
 class UserSerializer(SerializerBase):
     face_images = Base64ImageField(required=False, allow_null=True)
+    password = serializers.CharField(write_only=True, required=False)
 
     class Meta:
         model = models.User
@@ -56,6 +57,7 @@ class UserSerializer(SerializerBase):
             "name",
             "username",
             "email",
+            "password",
             "face_images",
             "face_encodings",
             "user_permissions",
