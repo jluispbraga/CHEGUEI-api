@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Choices
 
 from core.models import BaseModel
@@ -83,47 +83,49 @@ class JourneyRecord(BaseModel):
           Batida 3 (ENTRADA)  → reclassifica: check_out → lunch_start, define lunch_end
           Batida 4 (SAÍDA)    → check_out  [definitivo]
         """
-        today = date.today()
-        now_time = datetime.now().time()
+        with transaction.atomic():
+            today = date.today()
+            now_time = datetime.now().time()
 
-        record = (
-            cls.objects.filter(
-                employee=employee,
-                date=today,
+            record = (
+                cls.objects.select_for_update()
+                .filter(
+                    employee=employee,
+                    date=today,
+                )
+                .order_by("created_at")
+                .first()
             )
-            .order_by("created_at")
-            .first()
-        )
 
-        # ── Batida 1: nenhum registro hoje → cria com check_in ────────────────
-        if record is None:
+            # ── Batida 1: nenhum registro hoje → cria com check_in ────────────────
+            if record is None:
+                new = cls.objects.create(employee=employee, date=today, check_in=now_time)
+                return new, "in"
+
+            # ── Batida 2: tem check_in, sem check_out → provisório (pode ser almoço)
+            if record.check_in and not record.check_out and not record.lunch_start:
+                record.check_out = now_time
+                record.save(update_fields=["check_out", "updated_at"])
+                return record, "out"
+
+            # ── Batida 3: tem check_in + check_out provisório → é almoço!
+            #    Reclassifica check_out como lunch_start e registra lunch_end.
+            if record.check_in and record.check_out and not record.lunch_start:
+                record.lunch_start = record.check_out  # retroativo
+                record.lunch_end = now_time
+                record.check_out = None
+                record.save(update_fields=["lunch_start", "lunch_end", "check_out", "updated_at"])
+                return record, "lunch_end"
+
+            # ── Batida 4: tem almoço registrado, sem check_out → fim do dia ───────
+            if record.lunch_start and record.lunch_end and not record.check_out:
+                record.check_out = now_time
+                record.save(update_fields=["check_out", "updated_at"])
+                return record, "out"
+
+            # ── Fallback: registro do dia já está completo (edge case) ─────────────
             new = cls.objects.create(employee=employee, date=today, check_in=now_time)
             return new, "in"
-
-        # ── Batida 2: tem check_in, sem check_out → provisório (pode ser almoço)
-        if record.check_in and not record.check_out and not record.lunch_start:
-            record.check_out = now_time
-            record.save(update_fields=["check_out", "updated_at"])
-            return record, "out"
-
-        # ── Batida 3: tem check_in + check_out provisório → é almoço!
-        #    Reclassifica check_out como lunch_start e registra lunch_end.
-        if record.check_in and record.check_out and not record.lunch_start:
-            record.lunch_start = record.check_out  # retroativo
-            record.lunch_end = now_time
-            record.check_out = None
-            record.save(update_fields=["lunch_start", "lunch_end", "check_out", "updated_at"])
-            return record, "lunch_end"
-
-        # ── Batida 4: tem almoço registrado, sem check_out → fim do dia ───────
-        if record.lunch_start and record.lunch_end and not record.check_out:
-            record.check_out = now_time
-            record.save(update_fields=["check_out", "updated_at"])
-            return record, "out"
-
-        # ── Fallback: registro do dia já está completo (edge case) ─────────────
-        new = cls.objects.create(employee=employee, date=today, check_in=now_time)
-        return new, "in"
 
 
 class TimeBank(BaseModel):
