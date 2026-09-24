@@ -72,3 +72,10 @@ class UserTestCase(TestCase):
         user.save()
         user.refresh_from_db()
         self.assertGreaterEqual(user.updated_at, initial_updated_at)
+
+
+class RootUrlTestCase(TestCase):
+    def test_root_redirects_to_api_core(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, "/api/core/")

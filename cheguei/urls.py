@@ -17,12 +17,12 @@ Including another URLconf
 
 from django.contrib import admin
 from django.shortcuts import redirect
-from django.urls import include, path, reverse
+from django.urls import include, path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("", lambda request: redirect(reverse("api-root"))),
-    path("api/core/", include("core.urls"), name="api-root"),
-    path("api/registration/", include("registration.urls"), name="api-root"),
-    path("api/beat/", include("beat.urls"), name="api-root"),
+    path("", lambda request: redirect("/api/core/")),
+    path("api/core/", include("core.urls")),
+    path("api/registration/", include("registration.urls")),
+    path("api/beat/", include("beat.urls")),
 ]
