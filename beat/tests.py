@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from django.test import TestCase, override_settings
 
-from beat.models import Journey
+from beat.models import Journey, PayrollRun, PayrollSnapshot
 from beat.services import _time_diff_hours, generate_time_mirror
 from core.models import User
 from registration.models import Employee, Enterprise
@@ -110,3 +110,25 @@ class TimeDiffHoursTestCase(TestCase):
         t1 = datetime.time(22, 0)
         t2 = datetime.time(6, 0)
         self.assertEqual(_time_diff_hours(t1, t2), Decimal("8.0"))
+
+
+class PayrollViewSetTestCase(TestCase):
+    def test_list_runs(self):
+        user = User.objects.create_user(username="payroll_user", password="password123", name="Payroll User")
+        enterprise = Enterprise.objects.create(name="Empresa Teste")
+        employee = Employee.objects.create(user=user, enterprise=enterprise)
+        run = PayrollRun.objects.create(
+            employee=employee,
+            competence="2026-08",
+            status="closed",
+        )
+        PayrollSnapshot.objects.create(
+            payroll_run=run,
+            gross_salary=3000.00,
+            net_salary=2500.00,
+            hash_id="abc123hash",
+        )
+        response = self.client.get("/api/beat/payroll/list_runs/")
+        self.assertEqual(response.status_code, 200)
+        results = response.json().get("results", [])
+        self.assertTrue(any(r["employee_name"] == "Payroll User" for r in results))
