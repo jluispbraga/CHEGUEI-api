@@ -13,19 +13,6 @@ if not hasattr(Group, "is_active"):
     Group.add_to_class("is_active", models.BooleanField(db_column="is_active", default=True, null=False))
 
 
-@receiver(post_migrate)
-def create_default_user(sender, **kwargs):
-    if not User.objects.filter(username="admin").exists():
-        User.objects.create(
-            name="Administrador",
-            username="admin",
-            email="admin@example.com",
-            password=make_password("123456"),
-            is_superuser=True,
-            is_staff=True,
-        )
-
-
 class BaseModel(models.Model):
     id = models.AutoField(
         db_column="id",
