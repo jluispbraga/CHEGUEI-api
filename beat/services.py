@@ -1,6 +1,8 @@
 import datetime
 from decimal import Decimal
 
+from django.utils import timezone
+
 from beat.models import (
     Journey,
     JourneyRecord,
@@ -12,8 +14,9 @@ from beat.models import (
 def _time_diff_hours(t1, t2):
     if not t1 or not t2:
         return Decimal("0.0")
-    dt1 = datetime.datetime.combine(datetime.date.today(), t1)
-    dt2 = datetime.datetime.combine(datetime.date.today(), t2)
+    # A data base é irrelevante para a diferença; uma data fixa evita depender do relógio.
+    dt1 = datetime.datetime.combine(datetime.date.min, t1)
+    dt2 = datetime.datetime.combine(datetime.date.min, t2)
     if dt2 < dt1:
         dt2 += datetime.timedelta(days=1)
     diff = (dt2 - dt1).total_seconds() / 3600.0
@@ -84,7 +87,7 @@ def generate_time_mirror(employee, start_date, end_date):
             else:
                 extra_50 = diff
         elif diff < 0:
-            today_date = datetime.date.today()
+            today_date = timezone.localdate()
             if not record:
                 if current_date < today_date:
                     absence = abs(diff)
