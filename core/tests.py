@@ -1,6 +1,7 @@
 from django.contrib.auth.models import Group
 from django.db import connection
 from django.test import TestCase
+from rest_framework.authtoken.models import Token
 
 from core.filters import GroupFilters
 from core.models import User
@@ -72,6 +73,23 @@ class UserTestCase(TestCase):
         user.save()
         user.refresh_from_db()
         self.assertGreaterEqual(user.updated_at, initial_updated_at)
+
+
+class PanelLoginTokenTestCase(TestCase):
+    def test_login_returns_token_that_authenticates_requests(self):
+        User.objects.create_user(username="panel_user", password="password123", name="Panel User")
+        response = self.client.post(
+            "/api/core/user/login/",
+            data={"username": "panel_user", "password": "password123"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        token = response.json()["token"]
+        self.assertEqual(token, Token.objects.get(user__username="panel_user").key)
+
+        self.client.logout()
+        response = self.client.get("/api/core/user/", HTTP_AUTHORIZATION=f"Token {token}")
+        self.assertEqual(response.status_code, 200)
 
 
 class RootUrlTestCase(TestCase):

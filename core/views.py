@@ -1,6 +1,7 @@
 from django.contrib.auth import authenticate, login
 from django.contrib.auth import models as auth_models
 from rest_framework import status, viewsets
+from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
@@ -21,7 +22,10 @@ class UserView(viewsets.ModelViewSet):
         user = authenticate(request, username=username, password=password)
         if user is not None:
             login(request, user)
-            return Response(serializers.UserSerializer(user).data, status=status.HTTP_200_OK)
+            token, _ = Token.objects.get_or_create(user=user)
+            data = serializers.UserSerializer(user).data
+            data["token"] = token.key
+            return Response(data, status=status.HTTP_200_OK)
         return Response("Usuario não encontrado", status=status.HTTP_400_BAD_REQUEST)
 
     def create(self, request, *args, **kwargs):
