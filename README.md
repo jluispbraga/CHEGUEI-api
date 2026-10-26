@@ -74,12 +74,24 @@ CHEGUEI-api/
    pip install -r requirements.txt
    ```
 
-4. **Executar migrações do banco de dados**:
+4. **Definir a chave secreta do Django** (obrigatória; a API não inicia sem ela). Adicione ao arquivo `.conf` local ou às variáveis de ambiente:
+   ```bash
+   DJANGO_SECRET_KEY=<gere com: python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())">
+   ```
+
+5. **Executar migrações do banco de dados**:
    ```bash
    python manage.py migrate
    ```
 
-5. **Iniciar o servidor de desenvolvimento**:
+6. **Criar o primeiro administrador** (nenhum usuário padrão é criado automaticamente):
+   ```bash
+   python manage.py createsuperuser
+   # ou, sem interação (ex.: deploy), lendo a senha do ambiente:
+   DJANGO_SUPERUSER_USERNAME=admin DJANGO_SUPERUSER_EMAIL=admin@empresa.com DJANGO_SUPERUSER_PASSWORD=<senha-forte> python manage.py createsuperuser --noinput
+   ```
+
+7. **Iniciar o servidor de desenvolvimento**:
    ```bash
    python manage.py runserver 0.0.0.0:8000
    ```

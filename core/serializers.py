@@ -1,6 +1,7 @@
 import base64
 
 from django.contrib.auth import models as auth_models
+from django.contrib.auth.password_validation import validate_password
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from rest_framework import serializers
 

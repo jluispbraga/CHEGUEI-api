@@ -1,7 +1,8 @@
 import hmac
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from django.conf import settings
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -38,7 +39,7 @@ class JourneyRecordView(viewsets.ModelViewSet):
         start_date_str = request.query_params.get("start_date")
         end_date_str = request.query_params.get("end_date")
 
-        today = date.today()
+        today = timezone.localdate()
 
         # Defaults: primeiro dia do mês atual → hoje
         try:
@@ -135,7 +136,7 @@ class JourneyRecordView(viewsets.ModelViewSet):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        today = datetime.now().date()
+        today = timezone.localdate()
 
         last_employee_beat = EmployeeBeat.objects.filter(employee=employee, date=today).order_by("-created_at").first()
 

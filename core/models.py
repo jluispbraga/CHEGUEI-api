@@ -1,10 +1,9 @@
-import datetime
-
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import AbstractUser, Group, PermissionsMixin
 from django.db import models
 from django.db.models.signals import post_migrate
 from django.dispatch import receiver
+from django.utils import timezone
 
 from core import manager
 
@@ -12,19 +11,6 @@ Group.add_to_class("is_active", models.BooleanField(db_column="is_active", defau
 
 if not hasattr(Group, "is_active"):
     Group.add_to_class("is_active", models.BooleanField(db_column="is_active", default=True, null=False))
-
-
-@receiver(post_migrate)
-def create_default_user(sender, **kwargs):
-    if not User.objects.filter(username="admin").exists():
-        User.objects.create(
-            name="Administrador",
-            username="admin",
-            email="admin@example.com",
-            password=make_password("123456"),
-            is_superuser=True,
-            is_staff=True,
-        )
 
 
 class BaseModel(models.Model):
@@ -92,8 +78,9 @@ class User(AbstractUser, PermissionsMixin, BaseModel):
             except ValueError:
                 self.set_password(self.password)
         if not self.password:
-            day = datetime.date.today().day
-            month = datetime.date.today().month
+            today = timezone.localdate()
+            day = today.day
+            month = today.month
             self.password = make_password(f"{self.name}#{day}{month}")
         else:
             if not self.password.startswith("pbkdf2_"):
