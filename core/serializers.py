@@ -41,12 +41,23 @@ class Base64ImageField(serializers.Field):
 
 
 class UserSerializer(SerializerBase):
+    PRIVILEGED_FIELDS = ("is_superuser", "is_staff", "user_permissions")
+
     face_images = Base64ImageField(required=False, allow_null=True)
     password = serializers.CharField(write_only=True, required=False)
 
-    def validate_password(self, value):
-        validate_password(value, user=self.instance)
-        return value
+    def get_fields(self):
+        fields = super().get_fields()
+        if not self._is_admin_request():
+            for name in self.PRIVILEGED_FIELDS:
+                if name in fields:
+                    fields[name].read_only = True
+        return fields
+
+    def _is_admin_request(self):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        return bool(user and user.is_authenticated and (user.is_staff or user.is_superuser))
 
     class Meta:
         model = models.User

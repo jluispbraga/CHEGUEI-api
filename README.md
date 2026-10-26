@@ -98,6 +98,26 @@ CHEGUEI-api/
 
 O servidor estará disponível em: `http://127.0.0.1:8000/api/`
 
+### 🔐 Autenticação e conta de serviço do terminal (`CHEGUEI-hardware`)
+
+Todas as rotas exigem autenticação (`DEFAULT_PERMISSION_CLASSES = [IsAuthenticated]`), exceto:
+
+- `POST /api/core/user/login/`
+- `POST /api/registration/employee/login/`
+- `POST /api/beat/journey_record/beat/` — por `username`, exige o cabeçalho `X-Hardware-Api-Key` igual à variável de ambiente `HARDWARE_API_KEY`.
+
+O terminal de reconhecimento facial lista e cadastra usuários, empresas e funcionários, então precisa de um token DRF (`Authorization: Token <key>`). Crie uma conta de serviço dedicada, sem senha utilizável:
+
+```bash
+python manage.py shell -c "from django.contrib.auth import get_user_model; U = get_user_model(); u, _ = U.objects.get_or_create(username='hardware_terminal'); u.set_unusable_password(); u.save()"
+```
+
+```bash
+python manage.py drf_create_token hardware_terminal
+```
+
+Configure a chave impressa como `HARDWARE_SERVICE_TOKEN` no terminal. Para rotacionar, use `python manage.py drf_create_token -r hardware_terminal` (o token antigo deixa de valer imediatamente). A conta não precisa de `is_staff`.
+
 ---
 
 ## 🧪 Suíte de Testes Automatizados

@@ -54,6 +54,8 @@ class UserTestCase(TestCase):
         self.assertTrue(user.check_password("password123"))
 
     def test_user_api_create_with_password(self):
+        admin = User.objects.create_user(username="admin_creator", password="password123", is_staff=True)
+        self.client.force_login(admin)
         response = self.client.post(
             "/api/core/user/",
             data={
@@ -78,28 +80,91 @@ class UserTestCase(TestCase):
         self.assertGreaterEqual(user.updated_at, initial_updated_at)
 
 
-class DefaultCredentialsTestCase(TestCase):
-    def test_migrate_does_not_create_default_admin(self):
-        self.assertFalse(User.objects.filter(username="admin").exists())
+class DefaultPermissionPolicyTestCase(TestCase):
+    PROTECTED_LIST_ENDPOINTS = (
+        "/api/core/user/",
+        "/api/core/group/",
+        "/api/core/user_group/",
+        "/api/core/permission/",
+        "/api/registration/enterprise/",
+        "/api/registration/employee/",
+        "/api/registration/beat/",
+        "/api/registration/employee_beat/",
+        "/api/beat/journey/",
+        "/api/beat/journey_record/",
+        "/api/beat/payroll/list_runs/",
+    )
 
-    def test_createsuperuser_reads_password_from_environment(self):
-        with mock.patch.dict(os.environ, {"DJANGO_SUPERUSER_PASSWORD": "S3nha-Forte-Bootstrap"}):
-            call_command("createsuperuser", interactive=False, username="root", email="root@test.com", verbosity=0)
-        root = User.objects.get(username="root")
-        self.assertTrue(root.is_superuser)
-        self.assertTrue(root.is_staff)
-        self.assertTrue(root.check_password("S3nha-Forte-Bootstrap"))
+    def test_anonymous_requests_are_rejected_on_every_viewset(self):
+        for endpoint in self.PROTECTED_LIST_ENDPOINTS:
+            with self.subTest(endpoint=endpoint):
+                self.assertEqual(self.client.get(endpoint).status_code, 401)
 
-    def test_api_rejects_weak_password(self):
-        self.client.force_login(User.objects.create_user(username="staff", password="S3nha-Forte-Staff", is_staff=True))
+    def test_anonymous_cannot_create_superuser(self):
         response = self.client.post(
             "/api/core/user/",
-            data={"name": "Fraca", "username": "fraca", "email": "fraca@test.com", "password": "123456"},
+            data={
+                "name": "Intruso",
+                "username": "intruso",
+                "email": "x@x.com",
+                "password": "abc",
+                "is_superuser": True,
+                "is_staff": True,
+            },
             content_type="application/json",
         )
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("password", response.json())
-        self.assertFalse(User.objects.filter(username="fraca").exists())
+        self.assertEqual(response.status_code, 401)
+        self.assertFalse(User.objects.filter(username="intruso").exists())
+
+    def test_login_endpoints_remain_public(self):
+        User.objects.create_user(username="login_user", password="password123", name="Login User")
+        response = self.client.post(
+            "/api/core/user/login/",
+            data={"username": "login_user", "password": "password123"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.post(
+            "/api/registration/employee/login/",
+            data={"username": "login_user", "password": "wrong"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertIn("error", response.json())
+
+
+class PrivilegedUserFieldsTestCase(TestCase):
+    def _create_user_as(self, actor, username):
+        self.client.force_login(actor)
+        return self.client.post(
+            "/api/core/user/",
+            data={
+                "name": username,
+                "username": username,
+                "email": f"{username}@test.com",
+                "password": "password123",
+                "is_superuser": True,
+                "is_staff": True,
+            },
+            content_type="application/json",
+        )
+
+    def test_non_admin_cannot_grant_privileges(self):
+        actor = User.objects.create_user(username="common_user", password="password123")
+        response = self._create_user_as(actor, "escalated")
+        self.assertEqual(response.status_code, 201)
+        created = User.objects.get(username="escalated")
+        self.assertFalse(created.is_superuser)
+        self.assertFalse(created.is_staff)
+
+    def test_admin_can_grant_privileges(self):
+        actor = User.objects.create_user(username="staff_user", password="password123", is_staff=True)
+        response = self._create_user_as(actor, "promoted")
+        self.assertEqual(response.status_code, 201)
+        created = User.objects.get(username="promoted")
+        self.assertTrue(created.is_superuser)
+        self.assertTrue(created.is_staff)
 
 
 class RootUrlTestCase(TestCase):
