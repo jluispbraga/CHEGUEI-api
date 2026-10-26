@@ -74,17 +74,49 @@ CHEGUEI-api/
    pip install -r requirements.txt
    ```
 
-4. **Executar migrações do banco de dados**:
+4. **Definir a chave secreta do Django** (obrigatória; a API não inicia sem ela). Adicione ao arquivo `.conf` local ou às variáveis de ambiente:
+   ```bash
+   DJANGO_SECRET_KEY=<gere com: python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())">
+   ```
+
+5. **Executar migrações do banco de dados**:
    ```bash
    python manage.py migrate
    ```
 
-5. **Iniciar o servidor de desenvolvimento**:
+6. **Criar o primeiro administrador** (nenhum usuário padrão é criado automaticamente):
+   ```bash
+   python manage.py createsuperuser
+   # ou, sem interação (ex.: deploy), lendo a senha do ambiente:
+   DJANGO_SUPERUSER_USERNAME=admin DJANGO_SUPERUSER_EMAIL=admin@empresa.com DJANGO_SUPERUSER_PASSWORD=<senha-forte> python manage.py createsuperuser --noinput
+   ```
+
+7. **Iniciar o servidor de desenvolvimento**:
    ```bash
    python manage.py runserver 0.0.0.0:8000
    ```
 
 O servidor estará disponível em: `http://127.0.0.1:8000/api/`
+
+### 🔐 Autenticação e conta de serviço do terminal (`CHEGUEI-hardware`)
+
+Todas as rotas exigem autenticação (`DEFAULT_PERMISSION_CLASSES = [IsAuthenticated]`), exceto:
+
+- `POST /api/core/user/login/`
+- `POST /api/registration/employee/login/`
+- `POST /api/beat/journey_record/beat/` — por `username`, exige o cabeçalho `X-Hardware-Api-Key` igual à variável de ambiente `HARDWARE_API_KEY`.
+
+O terminal de reconhecimento facial lista e cadastra usuários, empresas e funcionários, então precisa de um token DRF (`Authorization: Token <key>`). Crie uma conta de serviço dedicada, sem senha utilizável:
+
+```bash
+python manage.py shell -c "from django.contrib.auth import get_user_model; U = get_user_model(); u, _ = U.objects.get_or_create(username='hardware_terminal'); u.set_unusable_password(); u.save()"
+```
+
+```bash
+python manage.py drf_create_token hardware_terminal
+```
+
+Configure a chave impressa como `HARDWARE_SERVICE_TOKEN` no terminal. Para rotacionar, use `python manage.py drf_create_token -r hardware_terminal` (o token antigo deixa de valer imediatamente). A conta não precisa de `is_staff`.
 
 ---
 

@@ -1,12 +1,14 @@
 import datetime
 from decimal import Decimal
+from unittest import mock
 
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
-from beat.models import Journey, PayrollRun, PayrollSnapshot
+from beat.models import Journey, JourneyRecord, PayrollRun, PayrollSnapshot
 from beat.services import _time_diff_hours, generate_time_mirror
 from core.models import User
-from registration.models import Employee, Enterprise
+from registration.models import Employee, EmployeeBeat, Enterprise
 
 
 class JourneyRecordTestCase(TestCase):
@@ -85,13 +87,38 @@ class JourneyRecordTestCase(TestCase):
         self.assertEqual(Journey.objects.filter(id=journey.id).count(), 0)
 
 
+class BeatTimezoneTestCase(TestCase):
+    # 21h30 em Brasília (UTC-3) = 00h30 UTC do dia seguinte.
+    NIGHT_BEAT_UTC = datetime.datetime(2026, 10, 8, 0, 30, tzinfo=datetime.UTC)
+
+    @override_settings(HARDWARE_API_KEY="test-hardware-key")
+    def test_night_beat_is_recorded_on_brasilia_local_day_and_time(self):
+        user = User.objects.create_user(username="night_user", password="password123")
+        enterprise = Enterprise.objects.create(name="Empresa Teste")
+        employee = Employee.objects.create(user=user, enterprise=enterprise)
+
+        with mock.patch("django.utils.timezone.now", return_value=self.NIGHT_BEAT_UTC):
+            response = self.client.post(
+                "/api/beat/journey_record/beat/",
+                data={"username": "night_user"},
+                content_type="application/json",
+                HTTP_X_HARDWARE_API_KEY="test-hardware-key",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        record = JourneyRecord.objects.get(employee=employee)
+        self.assertEqual(record.date, datetime.date(2026, 10, 7))
+        self.assertEqual(record.check_in, datetime.time(21, 30))
+        self.assertEqual(EmployeeBeat.objects.get(employee=employee).date, datetime.date(2026, 10, 7))
+
+
 class TimeMirrorTestCase(TestCase):
     def test_future_and_current_days_no_absence(self):
         user = User.objects.create_user(username="mirror_user", password="password123")
         enterprise = Enterprise.objects.create(name="Empresa Teste")
         employee = Employee.objects.create(user=user, enterprise=enterprise)
 
-        today = datetime.date.today()
+        today = timezone.localdate()
         start_date = today
         end_date = today + datetime.timedelta(days=5)
 
@@ -128,6 +155,7 @@ class PayrollViewSetTestCase(TestCase):
             net_salary=2500.00,
             hash_id="abc123hash",
         )
+        self.client.force_login(user)
         response = self.client.get("/api/beat/payroll/list_runs/")
         self.assertEqual(response.status_code, 200)
         results = response.json().get("results", [])

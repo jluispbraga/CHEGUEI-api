@@ -1,7 +1,6 @@
-from datetime import date, datetime
-
 from django.db import models, transaction
 from django.db.models import Choices
+from django.utils import timezone
 
 from core.models import BaseModel
 
@@ -84,8 +83,9 @@ class JourneyRecord(BaseModel):
           Batida 4 (SAÍDA)    → check_out  [definitivo]
         """
         with transaction.atomic():
-            today = date.today()
-            now_time = datetime.now().time()
+            now = timezone.localtime()
+            today = now.date()
+            now_time = now.time()
 
             record = (
                 cls.objects.select_for_update()

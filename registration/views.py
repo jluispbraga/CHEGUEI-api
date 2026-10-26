@@ -1,5 +1,6 @@
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from registration import filters, models, serializers
@@ -23,7 +24,7 @@ class EmployeeView(viewsets.ModelViewSet):
     queryset = queryset.prefetch_related("user", "enterprise")
     permit_list_expands = ["user", "enterprise"]
 
-    @action(detail=False, methods=["post"])
+    @action(detail=False, methods=["post"], permission_classes=[AllowAny])
     def login(self, request):
         from django.contrib.auth import authenticate
 

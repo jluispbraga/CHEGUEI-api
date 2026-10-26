@@ -1,9 +1,11 @@
 import hmac
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from django.conf import settings
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from beat import filters, models, serializers
@@ -37,7 +39,7 @@ class JourneyRecordView(viewsets.ModelViewSet):
         start_date_str = request.query_params.get("start_date")
         end_date_str = request.query_params.get("end_date")
 
-        today = date.today()
+        today = timezone.localdate()
 
         # Defaults: primeiro dia do mês atual → hoje
         try:
@@ -100,7 +102,9 @@ class JourneyRecordView(viewsets.ModelViewSet):
             return self.get_paginated_response(page)
         return Response(result)
 
-    @action(detail=False, methods=["post"], url_path="beat")
+    # Público para terminais de hardware: a autorização é feita no corpo da ação
+    # (token do usuário ou X-Hardware-Api-Key quando a batida é por username).
+    @action(detail=False, methods=["post"], url_path="beat", permission_classes=[AllowAny])
     def beat(self, request):
         user = request.user
         username = request.data.get("username") if hasattr(request, "data") and isinstance(request.data, dict) else None
@@ -132,7 +136,7 @@ class JourneyRecordView(viewsets.ModelViewSet):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        today = datetime.now().date()
+        today = timezone.localdate()
 
         last_employee_beat = EmployeeBeat.objects.filter(employee=employee, date=today).order_by("-created_at").first()
 

@@ -49,6 +49,7 @@ jobs:
 
       - name: Run Django Tests
         env:
+          DJANGO_SECRET_KEY: ci-only-insecure-secret-key
           DB_ENGINE: django.db.backends.postgresql_psycopg2
           DB_NAME: cheguei_db
           DB_USER: postgres

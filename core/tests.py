@@ -51,6 +51,8 @@ class UserTestCase(TestCase):
         self.assertTrue(user.check_password("password123"))
 
     def test_user_api_create_with_password(self):
+        admin = User.objects.create_user(username="admin_creator", password="password123", is_staff=True)
+        self.client.force_login(admin)
         response = self.client.post(
             "/api/core/user/",
             data={

@@ -10,6 +10,7 @@ from registration.models import Employee, Enterprise
 class EmployeeAPITestCase(TestCase):
     def setUp(self):
         self.client = APIClient()
+        self.client.force_authenticate(User.objects.create_user(username="api_admin", is_staff=True))
         self.group = Group.objects.create(name="Managers", is_active=True)
         self.user = User.objects.create(name="Employee Original", username="emp_user", email="emp@example.com")
         self.user.groups.add(self.group)
