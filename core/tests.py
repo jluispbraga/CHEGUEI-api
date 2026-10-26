@@ -1,4 +1,8 @@
+import os
+from unittest import mock
+
 from django.contrib.auth.models import Group
+from django.core.management import call_command
 from django.db import connection
 from django.test import TestCase
 
@@ -72,6 +76,30 @@ class UserTestCase(TestCase):
         user.save()
         user.refresh_from_db()
         self.assertGreaterEqual(user.updated_at, initial_updated_at)
+
+
+class DefaultCredentialsTestCase(TestCase):
+    def test_migrate_does_not_create_default_admin(self):
+        self.assertFalse(User.objects.filter(username="admin").exists())
+
+    def test_createsuperuser_reads_password_from_environment(self):
+        with mock.patch.dict(os.environ, {"DJANGO_SUPERUSER_PASSWORD": "S3nha-Forte-Bootstrap"}):
+            call_command("createsuperuser", interactive=False, username="root", email="root@test.com", verbosity=0)
+        root = User.objects.get(username="root")
+        self.assertTrue(root.is_superuser)
+        self.assertTrue(root.is_staff)
+        self.assertTrue(root.check_password("S3nha-Forte-Bootstrap"))
+
+    def test_api_rejects_weak_password(self):
+        self.client.force_login(User.objects.create_user(username="staff", password="S3nha-Forte-Staff", is_staff=True))
+        response = self.client.post(
+            "/api/core/user/",
+            data={"name": "Fraca", "username": "fraca", "email": "fraca@test.com", "password": "123456"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("password", response.json())
+        self.assertFalse(User.objects.filter(username="fraca").exists())
 
 
 class RootUrlTestCase(TestCase):

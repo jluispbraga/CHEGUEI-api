@@ -3,8 +3,6 @@ import datetime
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import AbstractUser, Group, PermissionsMixin
 from django.db import models
-from django.db.models.signals import post_migrate
-from django.dispatch import receiver
 
 from core import manager
 
@@ -12,19 +10,6 @@ Group.add_to_class("is_active", models.BooleanField(db_column="is_active", defau
 
 if not hasattr(Group, "is_active"):
     Group.add_to_class("is_active", models.BooleanField(db_column="is_active", default=True, null=False))
-
-
-@receiver(post_migrate)
-def create_default_user(sender, **kwargs):
-    if not User.objects.filter(username="admin").exists():
-        User.objects.create(
-            name="Administrador",
-            username="admin",
-            email="admin@example.com",
-            password=make_password("123456"),
-            is_superuser=True,
-            is_staff=True,
-        )
 
 
 class BaseModel(models.Model):
