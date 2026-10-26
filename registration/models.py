@@ -17,6 +17,13 @@ class Enterprise(BaseModel):
     class Meta:
         managed = True
         db_table = "enterprises"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cnpj"],
+                condition=models.Q(cnpj__isnull=False),
+                name="unique_enterprise_cnpj",
+            ),
+        ]
 
 
 class Employee(BaseModel):

@@ -1,11 +1,27 @@
+from rest_framework.exceptions import ValidationError
+
 from core import serializers
 from registration import models
+from registration.validators import is_valid_cnpj, only_digits
 
 
 class EnterpriseSerializer(serializers.SerializerBase):
     class Meta:
         model = models.Enterprise
         fields = "__all__"
+
+    def validate_cnpj(self, value):
+        digits = only_digits(value)
+        if not digits:
+            return None
+        if not is_valid_cnpj(digits):
+            raise ValidationError("CNPJ inválido.")
+        duplicates = models.Enterprise.objects.filter(cnpj=digits)
+        if self.instance is not None:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise ValidationError("Já existe uma empresa cadastrada com este CNPJ.")
+        return digits
 
 
 class EmployeeSerializer(serializers.SerializerBase):

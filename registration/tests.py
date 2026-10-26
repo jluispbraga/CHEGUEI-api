@@ -5,6 +5,7 @@ from rest_framework.test import APIClient
 
 from core.models import User
 from registration.models import Employee, Enterprise
+from registration.validators import is_valid_cnpj
 
 
 class EmployeeAPITestCase(TestCase):
@@ -55,3 +56,50 @@ class EmployeeAPITestCase(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.user.refresh_from_db()
         self.assertEqual(self.user.name, "Top Level Updated Name")
+
+
+class CnpjValidatorTestCase(TestCase):
+    def test_valid_cnpj(self):
+        self.assertTrue(is_valid_cnpj("11222333000181"))
+
+    def test_invalid_cnpj(self):
+        for value in ("abc123", "11222333000180", "11111111111111", "1122233300018"):
+            with self.subTest(value=value):
+                self.assertFalse(is_valid_cnpj(value))
+
+
+class EnterpriseCnpjAPITestCase(TestCase):
+    URL = "/api/registration/enterprise/"
+
+    def setUp(self):
+        self.client = APIClient()
+        self.client.force_authenticate(User.objects.create_user(username="cnpj_admin", is_staff=True))
+
+    def test_rejects_invalid_cnpj(self):
+        response = self.client.post(self.URL, {"name": "Empresa Teste", "cnpj": "abc123"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("cnpj", response.data)
+        self.assertFalse(Enterprise.objects.exists())
+
+    def test_stores_only_digits(self):
+        response = self.client.post(self.URL, {"name": "Empresa Teste", "cnpj": "11.222.333/0001-81"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Enterprise.objects.get().cnpj, "11222333000181")
+
+    def test_rejects_duplicate_cnpj(self):
+        Enterprise.objects.create(name="Existente", cnpj="11222333000181")
+        response = self.client.post(self.URL, {"name": "Duplicada", "cnpj": "11.222.333/0001-81"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Enterprise.objects.count(), 1)
+
+    def test_update_keeps_own_cnpj(self):
+        enterprise = Enterprise.objects.create(name="Existente", cnpj="11222333000181")
+        response = self.client.patch(
+            f"{self.URL}{enterprise.id}/", {"name": "Renomeada", "cnpj": "11222333000181"}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_blank_cnpj_is_stored_as_null(self):
+        response = self.client.post(self.URL, {"name": "Sem CNPJ", "cnpj": ""}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertIsNone(Enterprise.objects.get().cnpj)
