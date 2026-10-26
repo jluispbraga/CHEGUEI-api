@@ -1,8 +1,6 @@
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import AbstractUser, Group, PermissionsMixin
 from django.db import models
-from django.db.models.signals import post_migrate
-from django.dispatch import receiver
 from django.utils import timezone
 
 from core import manager
