@@ -1,6 +1,7 @@
 import base64
 
 from django.contrib.auth import models as auth_models
+from django.contrib.auth.password_validation import validate_password
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from rest_framework import serializers
 
@@ -42,6 +43,10 @@ class Base64ImageField(serializers.Field):
 class UserSerializer(SerializerBase):
     face_images = Base64ImageField(required=False, allow_null=True)
     password = serializers.CharField(write_only=True, required=False)
+
+    def validate_password(self, value):
+        validate_password(value, user=self.instance)
+        return value
 
     class Meta:
         model = models.User

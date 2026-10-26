@@ -1,3 +1,4 @@
+
 from django.contrib.auth.models import Group
 from django.db import connection
 from django.test import TestCase
