@@ -3,8 +3,9 @@ line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "W"]
+select = ["E", "F", "I", "W", "DTZ"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/migrations/*" = ["ALL"]
+"scripts/*" = ["DTZ"]

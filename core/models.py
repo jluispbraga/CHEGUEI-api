@@ -1,8 +1,9 @@
-import datetime
-
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import AbstractUser, Group, PermissionsMixin
 from django.db import models
+from django.db.models.signals import post_migrate
+from django.dispatch import receiver
+from django.utils import timezone
 
 from core import manager
 
@@ -77,8 +78,9 @@ class User(AbstractUser, PermissionsMixin, BaseModel):
             except ValueError:
                 self.set_password(self.password)
         if not self.password:
-            day = datetime.date.today().day
-            month = datetime.date.today().month
+            today = timezone.localdate()
+            day = today.day
+            month = today.month
             self.password = make_password(f"{self.name}#{day}{month}")
         else:
             if not self.password.startswith("pbkdf2_"):
