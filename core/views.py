@@ -3,6 +3,7 @@ from django.contrib.auth import models as auth_models
 from rest_framework import status, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from core import filters, models, serializers
@@ -15,7 +16,7 @@ class UserView(viewsets.ModelViewSet):
     ordering_fields = "__all__"
     ordering = ("-id",)
 
-    @action(detail=False, methods=["POST"])
+    @action(detail=False, methods=["POST"], permission_classes=[AllowAny])
     def login(self, request):
         username = request.data.get("username")
         password = request.data.get("password")

@@ -155,6 +155,7 @@ class PayrollViewSetTestCase(TestCase):
             net_salary=2500.00,
             hash_id="abc123hash",
         )
+        self.client.force_login(user)
         response = self.client.get("/api/beat/payroll/list_runs/")
         self.assertEqual(response.status_code, 200)
         results = response.json().get("results", [])
