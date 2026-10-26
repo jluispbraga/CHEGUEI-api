@@ -1,4 +1,4 @@
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth import models as auth_models
 from rest_framework import status, viewsets
 from rest_framework.authtoken.models import Token
@@ -28,6 +28,13 @@ class UserView(viewsets.ModelViewSet):
             data["token"] = token.key
             return Response(data, status=status.HTTP_200_OK)
         return Response("Usuario não encontrado", status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["POST"])
+    def logout(self, request):
+        if request.user.is_authenticated:
+            Token.objects.filter(user=request.user).delete()
+        logout(request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)

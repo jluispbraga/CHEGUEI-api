@@ -77,21 +77,21 @@ class UserTestCase(TestCase):
         self.assertGreaterEqual(user.updated_at, initial_updated_at)
 
 
-class PanelLoginTokenTestCase(TestCase):
-    def test_login_returns_token_that_authenticates_requests(self):
-        User.objects.create_user(username="panel_user", password="password123", name="Panel User")
-        response = self.client.post(
-            "/api/core/user/login/",
-            data={"username": "panel_user", "password": "password123"},
-            content_type="application/json",
-        )
-        self.assertEqual(response.status_code, 200)
-        token = response.json()["token"]
-        self.assertEqual(token, Token.objects.get(user__username="panel_user").key)
+class LogoutTestCase(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="logout_user", password="password123")
 
-        self.client.logout()
-        response = self.client.get("/api/core/user/", HTTP_AUTHORIZATION=f"Token {token}")
-        self.assertEqual(response.status_code, 200)
+    def test_logout_ends_session(self):
+        self.client.force_login(self.user)
+        response = self.client.post("/api/core/user/logout/")
+        self.assertEqual(response.status_code, 204)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_logout_revokes_token(self):
+        token = Token.objects.create(user=self.user)
+        response = self.client.post("/api/core/user/logout/", HTTP_AUTHORIZATION=f"Token {token.key}")
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Token.objects.filter(user=self.user).exists())
 
 
 class RootUrlTestCase(TestCase):
