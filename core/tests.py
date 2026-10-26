@@ -1,6 +1,7 @@
 from django.contrib.auth.models import Group
 from django.db import connection
 from django.test import TestCase
+from rest_framework.authtoken.models import Token
 
 from core.filters import GroupFilters
 from core.models import User
@@ -72,6 +73,23 @@ class UserTestCase(TestCase):
         user.save()
         user.refresh_from_db()
         self.assertGreaterEqual(user.updated_at, initial_updated_at)
+
+
+class LogoutTestCase(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="logout_user", password="password123")
+
+    def test_logout_ends_session(self):
+        self.client.force_login(self.user)
+        response = self.client.post("/api/core/user/logout/")
+        self.assertEqual(response.status_code, 204)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_logout_revokes_token(self):
+        token = Token.objects.create(user=self.user)
+        response = self.client.post("/api/core/user/logout/", HTTP_AUTHORIZATION=f"Token {token.key}")
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Token.objects.filter(user=self.user).exists())
 
 
 class RootUrlTestCase(TestCase):
