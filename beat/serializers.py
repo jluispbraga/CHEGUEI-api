@@ -58,6 +58,8 @@ class JourneyRecordSerializer(SerializerBase):
     class Meta:
         model = JourneyRecord
         fields = "__all__"
+        # O local vem só da batida no app; edição manual do registro não pode forjá-lo.
+        read_only_fields = ("locations",)
 
     expandable_fields = {
         "employee": (reg_serializers.EmployeeSerializer, {"expand": ["user", "enterprise"]}),

@@ -16,6 +16,35 @@ from beat.permissions import bridge_day_permission, can_manage_bridge_days, can_
 from registration.models import Beat, Employee, EmployeeBeat
 
 
+def _beat_location(data):
+    """
+    Local enviado pelo app junto com a batida ({latitude, longitude, accuracy?}).
+    Sem latitude/longitude (GPS negado, terminal fixo) a batida segue sem local;
+    valores inválidos ou fora da faixa geram ValueError.
+    """
+    if not isinstance(data, dict):
+        return None
+    latitude, longitude = data.get("latitude"), data.get("longitude")
+    if latitude is None and longitude is None:
+        return None
+    try:
+        latitude, longitude = float(latitude), float(longitude)
+    except (TypeError, ValueError):
+        raise ValueError("Localização inválida: informe latitude e longitude numéricas.") from None
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        raise ValueError("Localização inválida: latitude ou longitude fora da faixa.")
+    try:
+        accuracy = float(data["accuracy"]) if data.get("accuracy") is not None else None
+    except (TypeError, ValueError):
+        accuracy = None
+    return {
+        "latitude": round(latitude, 6),
+        "longitude": round(longitude, 6),
+        # Raio de incerteza do GPS em metros (opcional)
+        "accuracy": round(accuracy, 1) if accuracy is not None and accuracy >= 0 else None,
+    }
+
+
 class JourneyView(viewsets.ModelViewSet):
     queryset = models.Journey.objects.all()
     serializer_class = serializers.JourneySerializer
@@ -59,7 +88,10 @@ class HolidayView(viewsets.ModelViewSet):
     def access(self, request):
         """O que o usuário logado pode fazer no calendário (para a tela mostrar ou esconder ações)."""
         return Response(
-            {"can_manage_bridge_days": can_manage_bridge_days(request.user), "can_manage_holidays": is_admin(request.user)}
+            {
+                "can_manage_bridge_days": can_manage_bridge_days(request.user),
+                "can_manage_holidays": is_admin(request.user),
+            }
         )
 
     @action(detail=False, methods=["get", "post"], url_path="bridge_permission_groups")
@@ -237,6 +269,11 @@ class JourneyRecordView(viewsets.ModelViewSet):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
+        try:
+            location = _beat_location(request.data)
+        except ValueError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
         today = timezone.localdate()
 
         last_employee_beat = EmployeeBeat.objects.filter(employee=employee, date=today).order_by("-created_at").first()
@@ -255,7 +292,7 @@ class JourneyRecordView(viewsets.ModelViewSet):
             date=today,
         )
 
-        _journey_record, journey_beat_type = models.JourneyRecord.register_beat(employee)
+        _journey_record, journey_beat_type = models.JourneyRecord.register_beat(employee, location=location)
 
         beat_type_labels = {
             "in": "Entrada",
