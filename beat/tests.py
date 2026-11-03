@@ -282,7 +282,9 @@ class HolidayMirrorTestCase(TestCase):
             start_time=datetime.time(8, 0),
             end_time=datetime.time(17, 0),
         )
-        Holiday.objects.create(date=datetime.date(2026, 10, 30), name="Ponte", kind="bridge", enterprise=self.enterprise)
+        self.bridge = Holiday.objects.create(
+            date=datetime.date(2026, 10, 30), name="Ponte", kind="bridge", enterprise=self.enterprise
+        )
         self.client.force_login(user)
 
     def mirror_days(self):
@@ -323,7 +325,72 @@ class HolidayMirrorTestCase(TestCase):
         self.assertEqual(
             response.json(),
             [
-                {"date": "2026-10-30", "name": "Ponte", "kind": "bridge"},
-                {"date": "2026-11-02", "name": "Finados", "kind": "national"},
+                {
+                    "date": "2026-10-30",
+                    "name": "Ponte",
+                    "kind": "bridge",
+                    "holiday_id": self.bridge.id,
+                    "enterprise_id": self.enterprise.id,
+                },
+                {"date": "2026-11-02", "name": "Finados", "kind": "national", "holiday_id": None, "enterprise_id": None},
             ],
+        )
+
+
+class BridgeDayPermissionTestCase(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import Group
+
+        from beat.permissions import bridge_day_permission
+
+        self.admin = User.objects.create_user(username="adm", password="x", email="adm@example.test", is_staff=True)
+        self.member = User.objects.create_user(username="rh", password="x", email="rh@example.test")
+        self.outsider = User.objects.create_user(username="out", password="x", email="out@example.test")
+        self.hr = Group.objects.create(name="RH", is_active=True)
+        self.managers = Group.objects.create(name="Gestores", is_active=True)
+        self.hr.permissions.add(bridge_day_permission())
+        self.member.groups.add(self.hr)
+        self.outsider.groups.add(self.managers)
+
+    def post_holiday(self, user, kind):
+        self.client.force_login(user)
+        return self.client.post(
+            "/api/beat/holiday/",
+            data={"date": "2026-11-13", "name": "Teste", "kind": kind},
+            content_type="application/json",
+        )
+
+    def test_only_authorized_groups_and_admins_define_bridge_days(self):
+        self.assertEqual(self.post_holiday(self.outsider, "bridge").status_code, 403)
+        self.assertEqual(self.post_holiday(self.member, "bridge").status_code, 201)
+        self.assertEqual(self.post_holiday(self.admin, "bridge").status_code, 201)
+
+    def test_local_holidays_are_admin_only(self):
+        self.assertEqual(self.post_holiday(self.member, "holiday").status_code, 403)
+        self.assertEqual(self.post_holiday(self.admin, "holiday").status_code, 201)
+
+    def test_member_can_grant_permission_to_another_group(self):
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get("/api/beat/holiday/bridge_permission_groups/").status_code, 403)
+
+        self.client.force_login(self.member)
+        response = self.client.post(
+            "/api/beat/holiday/bridge_permission_groups/",
+            data={"group_id": self.managers.id, "granted": True},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn({"id": self.managers.id, "name": "Gestores", "has_permission": True}, response.json())
+        self.assertEqual(self.post_holiday(self.outsider, "bridge").status_code, 201)
+
+    def test_inactive_group_does_not_grant_permission(self):
+        self.hr.is_active = False
+        self.hr.save()
+        self.assertEqual(self.post_holiday(self.member, "bridge").status_code, 403)
+
+    def test_access_endpoint_reports_what_the_user_can_do(self):
+        self.client.force_login(self.member)
+        self.assertEqual(
+            self.client.get("/api/beat/holiday/access/").json(),
+            {"can_manage_bridge_days": True, "can_manage_holidays": False},
         )

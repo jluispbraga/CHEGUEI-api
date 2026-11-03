@@ -29,6 +29,8 @@ class NonWorkingDay:
     date: datetime.date
     name: str
     kind: str  # "national", "holiday" ou "bridge"
+    holiday_id: int | None = None  # cadastro em `Holiday` (None para feriado nacional)
+    enterprise_id: int | None = None  # None = vale para todas as empresas
 
 
 def easter_sunday(year: int) -> datetime.date:
@@ -71,5 +73,5 @@ def non_working_days(start_date, end_date, enterprise_id=None) -> dict[datetime.
     registered = Holiday.objects.filter(scope, is_active=True, date__gte=start_date, date__lte=end_date)
     # Os gerais (sem empresa) primeiro, para os da empresa prevalecerem na mesma data
     for holiday in registered.order_by(F("enterprise_id").asc(nulls_first=True)):
-        days[holiday.date] = NonWorkingDay(holiday.date, holiday.name, holiday.kind)
+        days[holiday.date] = NonWorkingDay(holiday.date, holiday.name, holiday.kind, holiday.id, holiday.enterprise_id)
     return days
