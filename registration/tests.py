@@ -59,6 +59,26 @@ class EmployeeAPITestCase(TestCase):
         self.assertEqual(self.user.name, "Top Level Updated Name")
 
 
+class EmployeeLoginTestCase(TestCase):
+    def test_login_returns_user_name_and_enterprise_without_biometrics(self):
+        user = User.objects.create_user(
+            username="app_user", password="password123", name="Ana App", email="ana@example.test"
+        )
+        enterprise = Enterprise.objects.create(name="Empresa App")
+        Employee.objects.create(user=user, enterprise=enterprise)
+
+        response = self.client.post(
+            "/api/registration/employee/login/",
+            data={"username": "app_user", "password": "password123"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["user"], {"id": user.id, "username": "app_user", "name": "Ana App"})
+        self.assertEqual(data["enterprise"], {"id": enterprise.id, "name": "Empresa App"})
+        self.assertIn("token", data)
+
+
 class CnpjValidatorTestCase(TestCase):
     def test_valid_cnpj(self):
         self.assertTrue(is_valid_cnpj("11222333000181"))

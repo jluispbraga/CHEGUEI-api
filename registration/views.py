@@ -39,6 +39,9 @@ class EmployeeView(viewsets.ModelViewSet):
                 token, _ = Token.objects.get_or_create(user=user)
                 serializer = self.get_serializer(employee)
                 data = serializer.data
+                # Só o necessário para o app exibir quem está logado (sem dados biométricos do usuário)
+                data["user"] = {"id": user.id, "username": user.username, "name": user.name}
+                data["enterprise"] = {"id": employee.enterprise_id, "name": employee.enterprise.name}
                 data["token"] = token.key
                 return Response(data)
             return Response({"error": "Funcionário não encontrado ou inativo."}, status=status.HTTP_404_NOT_FOUND)
