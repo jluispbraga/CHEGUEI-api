@@ -88,7 +88,10 @@ class HolidayView(viewsets.ModelViewSet):
     def access(self, request):
         """O que o usuário logado pode fazer no calendário (para a tela mostrar ou esconder ações)."""
         return Response(
-            {"can_manage_bridge_days": can_manage_bridge_days(request.user), "can_manage_holidays": is_admin(request.user)}
+            {
+                "can_manage_bridge_days": can_manage_bridge_days(request.user),
+                "can_manage_holidays": is_admin(request.user),
+            }
         )
 
     @action(detail=False, methods=["get", "post"], url_path="bridge_permission_groups")

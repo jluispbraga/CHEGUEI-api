@@ -228,7 +228,9 @@ class Holiday(BaseModel):
 
     date = models.DateField(verbose_name="Data")
     name = models.CharField(max_length=150, verbose_name="Descrição")
-    kind = models.CharField(max_length=20, choices=KindChoices.choices, default=KindChoices.HOLIDAY, verbose_name="Tipo")
+    kind = models.CharField(
+        max_length=20, choices=KindChoices.choices, default=KindChoices.HOLIDAY, verbose_name="Tipo"
+    )
     enterprise = models.ForeignKey(
         "registration.Enterprise",
         on_delete=models.CASCADE,

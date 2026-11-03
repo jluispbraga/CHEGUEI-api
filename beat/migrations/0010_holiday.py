@@ -5,30 +5,47 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('beat', '0009_alter_journey_employee'),
-        ('registration', '0004_enterprise_unique_cnpj'),
+        ("beat", "0009_alter_journey_employee"),
+        ("registration", "0004_enterprise_unique_cnpj"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Holiday',
+            name="Holiday",
             fields=[
-                ('id', models.AutoField(db_column='id', primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True, db_column='created_at')),
-                ('updated_at', models.DateTimeField(auto_now=True, db_column='updated_at')),
-                ('is_active', models.BooleanField(db_column='is_active', default=True)),
-                ('date', models.DateField(verbose_name='Data')),
-                ('name', models.CharField(max_length=150, verbose_name='Descrição')),
-                ('kind', models.CharField(choices=[('holiday', 'Feriado'), ('bridge', 'Dia ponte')], default='holiday', max_length=20, verbose_name='Tipo')),
-                ('enterprise', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='holidays', to='registration.enterprise', verbose_name='Empresa (vazio = todas)')),
+                ("id", models.AutoField(db_column="id", primary_key=True, serialize=False)),
+                ("created_at", models.DateTimeField(auto_now_add=True, db_column="created_at")),
+                ("updated_at", models.DateTimeField(auto_now=True, db_column="updated_at")),
+                ("is_active", models.BooleanField(db_column="is_active", default=True)),
+                ("date", models.DateField(verbose_name="Data")),
+                ("name", models.CharField(max_length=150, verbose_name="Descrição")),
+                (
+                    "kind",
+                    models.CharField(
+                        choices=[("holiday", "Feriado"), ("bridge", "Dia ponte")],
+                        default="holiday",
+                        max_length=20,
+                        verbose_name="Tipo",
+                    ),
+                ),
+                (
+                    "enterprise",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="holidays",
+                        to="registration.enterprise",
+                        verbose_name="Empresa (vazio = todas)",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'Feriado / dia ponte',
-                'db_table': 'holiday',
-                'ordering': ['date'],
-                'managed': True,
+                "verbose_name": "Feriado / dia ponte",
+                "db_table": "holiday",
+                "ordering": ["date"],
+                "managed": True,
             },
         ),
     ]

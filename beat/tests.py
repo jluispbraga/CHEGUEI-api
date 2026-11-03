@@ -273,7 +273,9 @@ class CalendarTestCase(TestCase):
 
 class HolidayMirrorTestCase(TestCase):
     def setUp(self):
-        user = User.objects.create_user(username="cal_user", password="password123", name="Cal", email="cal@example.test")
+        user = User.objects.create_user(
+            username="cal_user", password="password123", name="Cal", email="cal@example.test"
+        )
         self.enterprise = Enterprise.objects.create(name="Empresa Calendario")
         self.employee = Employee.objects.create(user=user, enterprise=self.enterprise)
         Journey.objects.create(
@@ -332,7 +334,13 @@ class HolidayMirrorTestCase(TestCase):
                     "holiday_id": self.bridge.id,
                     "enterprise_id": self.enterprise.id,
                 },
-                {"date": "2026-11-02", "name": "Finados", "kind": "national", "holiday_id": None, "enterprise_id": None},
+                {
+                    "date": "2026-11-02",
+                    "name": "Finados",
+                    "kind": "national",
+                    "holiday_id": None,
+                    "enterprise_id": None,
+                },
             ],
         )
 
@@ -399,7 +407,9 @@ class BridgeDayPermissionTestCase(TestCase):
 class BeatLocationTestCase(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="gps", password="x", email="gps@example.test")
-        self.employee = Employee.objects.create(user=self.user, enterprise=Enterprise.objects.create(name="Empresa GPS"))
+        self.employee = Employee.objects.create(
+            user=self.user, enterprise=Enterprise.objects.create(name="Empresa GPS")
+        )
         self.client.force_login(self.user)
 
     def beat(self, **data):
