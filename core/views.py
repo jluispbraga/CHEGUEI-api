@@ -13,6 +13,7 @@ class UserView(viewsets.ModelViewSet):
     queryset = models.User.objects.all()
     serializer_class = serializers.UserSerializer
     filterset_class = filters.UserFilters
+    search_fields = ("name", "username", "email")
     ordering_fields = "__all__"
     ordering = ("-id",)
 
@@ -52,6 +53,7 @@ class GroupView(viewsets.ModelViewSet):
     queryset = models.Group.objects.all()
     serializer_class = serializers.GroupSerializer
     filterset_class = filters.GroupFilters
+    search_fields = ("name",)
     ordering_fields = "__all__"
     ordering = ("-id",)
 

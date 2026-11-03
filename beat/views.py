@@ -16,6 +16,7 @@ class JourneyView(viewsets.ModelViewSet):
     queryset = models.Journey.objects.all()
     serializer_class = serializers.JourneySerializer
     filterset_class = filters.JourneyFilter
+    search_fields = ("employee__user__name", "scale")
     ordering_fields = "__all__"
     ordering = ("-id",)
 
@@ -24,6 +25,8 @@ class JourneyRecordView(viewsets.ModelViewSet):
     queryset = models.JourneyRecord.objects.all().select_related("employee", "employee__user", "employee__enterprise")
     serializer_class = serializers.JourneyRecordSerializer
     filterset_class = filters.JourneyRecordFilter
+    search_fields = ("employee__user__name", "employee__enterprise__name")
+    search_date_fields = ("date",)
     ordering_fields = "__all__"
     ordering = ("-date",)
 
