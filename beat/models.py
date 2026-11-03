@@ -63,6 +63,9 @@ class JourneyRecord(BaseModel):
     lunch_start = models.TimeField(null=True, blank=True, verbose_name="Saída para Almoço")
     lunch_end = models.TimeField(null=True, blank=True, verbose_name="Retorno do Almoço")
     check_out = models.TimeField(null=True, blank=True)
+    # Onde cada marcação foi feita, por campo: {"check_in": {"latitude", "longitude", "accuracy"}, ...}.
+    # Só batidas pelo app trazem local; terminais fixos e lançamentos manuais ficam sem.
+    locations = models.JSONField(default=dict, blank=True, verbose_name="Locais das marcações")
 
     class Meta:
         managed = True
@@ -74,14 +77,20 @@ class JourneyRecord(BaseModel):
         return f"{self.employee} - {self.date} ({self.check_in} às {self.check_out})"
 
     @classmethod
-    def register_beat(cls, employee):
+    def register_beat(cls, employee, location=None):
         """
         Máquina de estados para um único JourneyRecord por dia (seg):
           Batida 1 (ENTRADA)  → check_in
           Batida 2 (SAÍDA)    → check_out  [provisório - pode ser almoço]
           Batida 3 (ENTRADA)  → reclassifica: check_out → lunch_start, define lunch_end
           Batida 4 (SAÍDA)    → check_out  [definitivo]
+        `location` (opcional) é guardado em `locations` sob o mesmo campo da marcação
+        e acompanha a reclassificação da batida 2.
         """
+
+        def with_location(locations, field):
+            return {**locations, field: location} if location else locations
+
         with transaction.atomic():
             now = timezone.localtime()
             today = now.date()
@@ -99,13 +108,16 @@ class JourneyRecord(BaseModel):
 
             # ── Batida 1: nenhum registro hoje → cria com check_in ────────────────
             if record is None:
-                new = cls.objects.create(employee=employee, date=today, check_in=now_time)
+                new = cls.objects.create(
+                    employee=employee, date=today, check_in=now_time, locations=with_location({}, "check_in")
+                )
                 return new, "in"
 
             # ── Batida 2: tem check_in, sem check_out → provisório (pode ser almoço)
             if record.check_in and not record.check_out and not record.lunch_start:
                 record.check_out = now_time
-                record.save(update_fields=["check_out", "updated_at"])
+                record.locations = with_location(record.locations, "check_out")
+                record.save(update_fields=["check_out", "locations", "updated_at"])
                 return record, "out"
 
             # ── Batida 3: tem check_in + check_out provisório → é almoço!
@@ -114,17 +126,24 @@ class JourneyRecord(BaseModel):
                 record.lunch_start = record.check_out  # retroativo
                 record.lunch_end = now_time
                 record.check_out = None
-                record.save(update_fields=["lunch_start", "lunch_end", "check_out", "updated_at"])
+                locations = dict(record.locations)
+                if "check_out" in locations:
+                    locations["lunch_start"] = locations.pop("check_out")
+                record.locations = with_location(locations, "lunch_end")
+                record.save(update_fields=["lunch_start", "lunch_end", "check_out", "locations", "updated_at"])
                 return record, "lunch_end"
 
             # ── Batida 4: tem almoço registrado, sem check_out → fim do dia ───────
             if record.lunch_start and record.lunch_end and not record.check_out:
                 record.check_out = now_time
-                record.save(update_fields=["check_out", "updated_at"])
+                record.locations = with_location(record.locations, "check_out")
+                record.save(update_fields=["check_out", "locations", "updated_at"])
                 return record, "out"
 
             # ── Fallback: registro do dia já está completo (edge case) ─────────────
-            new = cls.objects.create(employee=employee, date=today, check_in=now_time)
+            new = cls.objects.create(
+                employee=employee, date=today, check_in=now_time, locations=with_location({}, "check_in")
+            )
             return new, "in"
 
 

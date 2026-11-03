@@ -394,3 +394,48 @@ class BridgeDayPermissionTestCase(TestCase):
             self.client.get("/api/beat/holiday/access/").json(),
             {"can_manage_bridge_days": True, "can_manage_holidays": False},
         )
+
+
+class BeatLocationTestCase(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="gps", password="x", email="gps@example.test")
+        self.employee = Employee.objects.create(user=self.user, enterprise=Enterprise.objects.create(name="Empresa GPS"))
+        self.client.force_login(self.user)
+
+    def beat(self, **data):
+        return self.client.post("/api/beat/journey_record/beat/", data=data, content_type="application/json")
+
+    def test_each_punch_keeps_its_location_and_lunch_reclassification_moves_it(self):
+        office = {"latitude": -3.1019, "longitude": -60.025, "accuracy": 12.5}
+        restaurant = {"latitude": -3.1101, "longitude": -60.0302}
+        self.assertEqual(self.beat(**office).status_code, 200)
+        self.assertEqual(self.beat(**restaurant).status_code, 200)
+        self.assertEqual(self.beat().status_code, 200)  # retorno sem GPS
+        self.assertEqual(self.beat(**office).status_code, 200)
+
+        record = JourneyRecord.objects.get(employee=self.employee)
+        self.assertEqual(set(record.locations), {"check_in", "lunch_start", "check_out"})
+        self.assertEqual(record.locations["check_in"], office)
+        self.assertEqual(record.locations["lunch_start"], {**restaurant, "accuracy": None})
+
+        listed = self.client.get(f"/api/beat/journey_record/?employee_id={self.employee.id}").json()["results"][0]
+        self.assertEqual(listed["locations"], record.locations)
+        mirror = generate_time_mirror(self.employee, record.date, record.date)
+        self.assertEqual(mirror["daily_details"][0]["locations"], record.locations)
+
+    def test_invalid_location_is_rejected_without_registering_the_punch(self):
+        self.assertEqual(self.beat(latitude="abc", longitude=1).status_code, 400)
+        self.assertEqual(self.beat(latitude=95, longitude=1).status_code, 400)
+        self.assertFalse(JourneyRecord.objects.filter(employee=self.employee).exists())
+        self.assertFalse(EmployeeBeat.objects.filter(employee=self.employee).exists())
+
+    def test_manual_edit_cannot_forge_location(self):
+        self.beat(latitude=-3.1, longitude=-60.0)
+        record = JourneyRecord.objects.get(employee=self.employee)
+        self.client.patch(
+            f"/api/beat/journey_record/{record.id}/",
+            data={"locations": {"check_in": {"latitude": 0, "longitude": 0}}},
+            content_type="application/json",
+        )
+        record.refresh_from_db()
+        self.assertEqual(record.locations["check_in"]["latitude"], -3.1)

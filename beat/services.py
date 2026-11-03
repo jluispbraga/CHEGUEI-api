@@ -120,6 +120,7 @@ def generate_time_mirror(employee, start_date, end_date):
                 "lunch_start": lunch_start,
                 "lunch_end": lunch_end,
                 "check_out": check_out,
+                "locations": record.locations if record else {},
                 "extra_50": float(extra_50),
                 "extra_100": float(extra_100),
                 "absence": float(absence),
