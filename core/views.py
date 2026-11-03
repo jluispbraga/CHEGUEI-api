@@ -3,7 +3,7 @@ from django.contrib.auth import models as auth_models
 from rest_framework import status, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 
 from core import filters, models, serializers
@@ -65,7 +65,8 @@ class PermissionView(viewsets.ModelViewSet):
     ordering_fields = "__all__"
     ordering = ("-id",)
 
-    @action(detail=False, methods=["POST"])
+    # Conceder permissão a grupo é ação de administrador (senão qualquer usuário se daria qualquer permissão)
+    @action(detail=False, methods=["POST"], permission_classes=[IsAdminUser])
     def associate_group(self, request):
         try:
             permission = auth_models.Permission.objects.get(id=request.data.get("permission_id"))
@@ -75,7 +76,7 @@ class PermissionView(viewsets.ModelViewSet):
         except Exception as e:
             return Response(str(e), status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=["POST"])
+    @action(detail=False, methods=["POST"], permission_classes=[IsAdminUser])
     def disassociate_group(self, request):
         try:
             permission = auth_models.Permission.objects.get(id=request.data.get("permission_id"))

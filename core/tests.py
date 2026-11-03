@@ -1,4 +1,4 @@
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
 from django.db import connection
 from django.test import TestCase
 from rest_framework.authtoken.models import Token
@@ -99,3 +99,25 @@ class RootUrlTestCase(TestCase):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, "/api/core/")
+
+
+class PermissionAssociateGroupTestCase(TestCase):
+    def setUp(self):
+        self.permission = Permission.objects.first()
+        self.group = Group.objects.create(name="Gestores", is_active=True)
+        self.payload = {"permission_id": self.permission.id, "group_id": self.group.id}
+
+    def test_non_admin_cannot_associate_or_disassociate_permissions(self):
+        self.client.force_login(User.objects.create_user(username="comum", password="x", email="comum@example.test"))
+        self.assertEqual(self.client.post("/api/core/permission/associate_group/", self.payload).status_code, 403)
+        self.assertEqual(self.client.post("/api/core/permission/disassociate_group/", self.payload).status_code, 403)
+        self.assertFalse(self.group.permissions.exists())
+
+    def test_admin_associates_and_disassociates_permissions(self):
+        self.client.force_login(
+            User.objects.create_user(username="adm", password="x", email="adm@example.test", is_staff=True)
+        )
+        self.assertEqual(self.client.post("/api/core/permission/associate_group/", self.payload).status_code, 200)
+        self.assertTrue(self.group.permissions.filter(id=self.permission.id).exists())
+        self.assertEqual(self.client.post("/api/core/permission/disassociate_group/", self.payload).status_code, 200)
+        self.assertFalse(self.group.permissions.exists())
