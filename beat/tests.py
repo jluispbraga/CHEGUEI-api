@@ -226,3 +226,23 @@ class GlobalSearchTestCase(TestCase):
     def test_search_without_match_returns_empty(self):
         self.assertEqual(self.search("31/02/2026"), [])
         self.assertEqual(self.search("inexistente"), [])
+
+
+class JourneyRecordPeriodFilterTestCase(TestCase):
+    def test_filters_by_employee_and_period(self):
+        user = User.objects.create_user(username="mirror_user", password="password123", email="mirror@example.test")
+        other = User.objects.create_user(username="mirror_other", password="password123", email="other@example.test")
+        enterprise = Enterprise.objects.create(name="Empresa Teste")
+        employee = Employee.objects.create(user=user, enterprise=enterprise)
+        other_employee = Employee.objects.create(user=other, enterprise=enterprise)
+        inside = JourneyRecord.objects.create(employee=employee, date=datetime.date(2026, 11, 2))
+        JourneyRecord.objects.create(employee=employee, date=datetime.date(2026, 10, 31))
+        JourneyRecord.objects.create(employee=other_employee, date=datetime.date(2026, 11, 2))
+        self.client.force_login(user)
+
+        response = self.client.get(
+            "/api/beat/journey_record/",
+            {"employee_id": employee.id, "start_date": "2026-11-01", "end_date": "2026-11-03"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([r["id"] for r in response.json()["results"]], [inside.id])
