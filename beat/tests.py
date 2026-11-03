@@ -189,3 +189,40 @@ class InactiveFilterTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["count"], 1)
         self.assertTrue(all(r["is_active"] for r in response.json()["results"]))
+
+
+class GlobalSearchTestCase(TestCase):
+    def setUp(self):
+        user = User.objects.create_user(
+            username="search_user", password="password123", name="Maria Busca", email="maria@example.test"
+        )
+        other = User.objects.create_user(
+            username="other_user", password="password123", name="Joao Outro", email="joao@example.test"
+        )
+        enterprise = Enterprise.objects.create(name="Empresa Teste")
+        self.maria = JourneyRecord.objects.create(
+            employee=Employee.objects.create(user=user, enterprise=enterprise), date=datetime.date(2026, 11, 3)
+        )
+        self.joao = JourneyRecord.objects.create(
+            employee=Employee.objects.create(user=other, enterprise=enterprise), date=datetime.date(2026, 10, 1)
+        )
+        self.client.force_login(user)
+
+    def search(self, term):
+        response = self.client.get("/api/beat/journey_record/", {"search": term})
+        self.assertEqual(response.status_code, 200)
+        return [r["id"] for r in response.json()["results"]]
+
+    def test_search_by_employee_name(self):
+        self.assertEqual(self.search("maria"), [self.maria.id])
+
+    def test_search_by_id(self):
+        self.assertEqual(self.search(str(self.joao.id)), [self.joao.id])
+
+    def test_search_by_full_and_partial_date(self):
+        self.assertEqual(self.search("03/11/2026"), [self.maria.id])
+        self.assertEqual(self.search("01/10"), [self.joao.id])
+
+    def test_search_without_match_returns_empty(self):
+        self.assertEqual(self.search("31/02/2026"), [])
+        self.assertEqual(self.search("inexistente"), [])

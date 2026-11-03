@@ -10,6 +10,7 @@ class EnterpriseView(viewsets.ModelViewSet):
     queryset = models.Enterprise.objects.all()
     serializer_class = serializers.EnterpriseSerializer
     filterset_class = filters.EnterpriseFilters
+    search_fields = ("name", "legal_name", "cnpj")
     ordering_fields = "__all__"
     ordering = ("-id",)
 
@@ -18,6 +19,7 @@ class EmployeeView(viewsets.ModelViewSet):
     queryset = models.Employee.objects.all()
     serializer_class = serializers.EmployeeSerializer
     filterset_class = filters.EmployeeFilters
+    search_fields = ("user__name", "user__username", "enrollment", "cpf", "role", "enterprise__name")
     ordering_fields = "__all__"
     ordering = ("-id",)
 
