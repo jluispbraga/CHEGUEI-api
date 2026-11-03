@@ -224,6 +224,9 @@ class Holiday(BaseModel):
         db_table = "holiday"
         verbose_name = "Feriado / dia ponte"
         ordering = ["date"]
+        permissions = [
+            ("manage_bridge_day", "Pode definir dias ponte e escolher os grupos que também podem"),
+        ]
 
     def __str__(self):
         return f"{self.date:%d/%m/%Y} - {self.name}"

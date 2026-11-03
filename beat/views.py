@@ -2,14 +2,17 @@ import hmac
 from datetime import date, timedelta
 
 from django.conf import settings
+from django.contrib.auth.models import Group
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from beat import filters, models, serializers
 from beat.calendar import non_working_days
+from beat.permissions import bridge_day_permission, can_manage_bridge_days, can_write_holiday_kind, is_admin
 from registration.models import Beat, Employee, EmployeeBeat
 
 
@@ -31,6 +34,56 @@ class HolidayView(viewsets.ModelViewSet):
     ordering_fields = "__all__"
     ordering = ("-date",)
 
+    def _check_can_write(self, *kinds):
+        for kind in kinds:
+            if not can_write_holiday_kind(self.request.user, kind):
+                raise PermissionDenied(
+                    "Só administradores ou grupos autorizados podem definir dias ponte."
+                    if kind == models.Holiday.KindChoices.BRIDGE
+                    else "Só administradores podem cadastrar feriados."
+                )
+
+    def perform_create(self, serializer):
+        self._check_can_write(serializer.validated_data.get("kind", models.Holiday.KindChoices.HOLIDAY))
+        serializer.save()
+
+    def perform_update(self, serializer):
+        self._check_can_write(serializer.instance.kind, serializer.validated_data.get("kind", serializer.instance.kind))
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self._check_can_write(instance.kind)
+        instance.delete()
+
+    @action(detail=False, methods=["get"], url_path="access")
+    def access(self, request):
+        """O que o usuário logado pode fazer no calendário (para a tela mostrar ou esconder ações)."""
+        return Response(
+            {"can_manage_bridge_days": can_manage_bridge_days(request.user), "can_manage_holidays": is_admin(request.user)}
+        )
+
+    @action(detail=False, methods=["get", "post"], url_path="bridge_permission_groups")
+    def bridge_permission_groups(self, request):
+        """
+        GET: grupos ativos e se cada um pode definir dias ponte.
+        POST {group_id, granted}: concede ou retira a permissão do grupo.
+        Disponível para administradores e para quem já tem a permissão.
+        """
+        if not can_manage_bridge_days(request.user):
+            raise PermissionDenied("Só administradores ou grupos autorizados podem gerenciar essa permissão.")
+        permission = bridge_day_permission()
+        if request.method == "POST":
+            group = Group.objects.filter(id=request.data.get("group_id"), is_active=True).first()
+            if group is None:
+                return Response({"error": "Grupo não encontrado ou inativo."}, status=status.HTTP_404_NOT_FOUND)
+            if request.data.get("granted") in (True, "true", "True", 1, "1"):
+                group.permissions.add(permission)
+            else:
+                group.permissions.remove(permission)
+        granted_ids = set(permission.group_set.values_list("id", flat=True))
+        groups = Group.objects.filter(is_active=True).order_by("name")
+        return Response([{"id": g.id, "name": g.name, "has_permission": g.id in granted_ids} for g in groups])
+
     @action(detail=False, methods=["get"], url_path="calendar")
     def calendar(self, request):
         """
@@ -47,7 +100,16 @@ class HolidayView(viewsets.ModelViewSet):
             )
         days = non_working_days(start_date, end_date, request.query_params.get("enterprise_id"))
         return Response(
-            [{"date": d.date.isoformat(), "name": d.name, "kind": d.kind} for d in sorted(days.values(), key=lambda d: d.date)]
+            [
+                {
+                    "date": d.date.isoformat(),
+                    "name": d.name,
+                    "kind": d.kind,
+                    "holiday_id": d.holiday_id,
+                    "enterprise_id": d.enterprise_id,
+                }
+                for d in sorted(days.values(), key=lambda d: d.date)
+            ]
         )
 
 
