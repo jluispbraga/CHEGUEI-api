@@ -9,6 +9,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from beat import filters, models, serializers
+from beat.calendar import non_working_days
 from registration.models import Beat, Employee, EmployeeBeat
 
 
@@ -19,6 +20,35 @@ class JourneyView(viewsets.ModelViewSet):
     search_fields = ("employee__user__name", "scale")
     ordering_fields = "__all__"
     ordering = ("-id",)
+
+
+class HolidayView(viewsets.ModelViewSet):
+    queryset = models.Holiday.objects.all().select_related("enterprise")
+    serializer_class = serializers.HolidaySerializer
+    filterset_class = filters.HolidayFilter
+    search_fields = ("name", "enterprise__name")
+    search_date_fields = ("date",)
+    ordering_fields = "__all__"
+    ordering = ("-date",)
+
+    @action(detail=False, methods=["get"], url_path="calendar")
+    def calendar(self, request):
+        """
+        Dias sem expediente do período: feriados nacionais (automáticos) + cadastrados.
+        Parâmetros: start_date e end_date (YYYY-MM-DD, obrigatórios) e enterprise_id (opcional).
+        """
+        try:
+            start_date = date.fromisoformat(request.query_params.get("start_date", ""))
+            end_date = date.fromisoformat(request.query_params.get("end_date", ""))
+        except ValueError:
+            return Response(
+                {"error": "Informe start_date e end_date no formato YYYY-MM-DD."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        days = non_working_days(start_date, end_date, request.query_params.get("enterprise_id"))
+        return Response(
+            [{"date": d.date.isoformat(), "name": d.name, "kind": d.kind} for d in sorted(days.values(), key=lambda d: d.date)]
+        )
 
 
 class JourneyRecordView(viewsets.ModelViewSet):
@@ -67,13 +97,17 @@ class JourneyRecordView(viewsets.ModelViewSet):
         else:
             employees = list(Employee.objects.filter(active=True).select_related("user", "enterprise"))
 
-        # Dias úteis do período
-        working_days = []
+        # Dias úteis do período (seg a sex), sem os feriados e dias ponte de cada empresa
+        weekdays = []
         current = start_date
         while current <= end_date:
             if current.weekday() < 5:  # 0=Seg, 4=Sex
-                working_days.append(current)
+                weekdays.append(current)
             current += timedelta(days=1)
+        off_days_by_enterprise = {
+            enterprise_id: non_working_days(start_date, end_date, enterprise_id)
+            for enterprise_id in {emp.enterprise_id for emp in employees}
+        }
 
         # Registros existentes no período para os funcionários selecionados
         records_qs = models.JourneyRecord.objects.filter(
@@ -86,7 +120,8 @@ class JourneyRecordView(viewsets.ModelViewSet):
 
         result = []
         for emp in employees:
-            for day in working_days:
+            off_days = off_days_by_enterprise[emp.enterprise_id]
+            for day in (d for d in weekdays if d not in off_days):
                 worked = (emp.id, day) in worked_set
                 result.append(
                     {
