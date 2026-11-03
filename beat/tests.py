@@ -5,7 +5,8 @@ from unittest import mock
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from beat.models import Journey, JourneyRecord, PayrollRun, PayrollSnapshot
+from beat.calendar import easter_sunday, national_holidays, non_working_days
+from beat.models import Holiday, Journey, JourneyRecord, PayrollRun, PayrollSnapshot
 from beat.services import _time_diff_hours, generate_time_mirror
 from core.models import User
 from registration.models import Employee, EmployeeBeat, Enterprise
@@ -246,3 +247,83 @@ class JourneyRecordPeriodFilterTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual([r["id"] for r in response.json()["results"]], [inside.id])
+
+
+class CalendarTestCase(TestCase):
+    def test_national_holidays_include_fixed_dates_and_good_friday(self):
+        self.assertEqual(easter_sunday(2026), datetime.date(2026, 4, 5))
+        holidays = national_holidays(2026)
+        self.assertEqual(holidays[datetime.date(2026, 4, 3)], "Sexta-feira Santa")
+        self.assertEqual(holidays[datetime.date(2026, 11, 2)], "Finados")
+        self.assertIn(datetime.date(2026, 11, 20), holidays)
+
+    def test_registered_days_respect_enterprise_scope(self):
+        mine = Enterprise.objects.create(name="Minha")
+        other = Enterprise.objects.create(name="Outra")
+        Holiday.objects.create(date=datetime.date(2026, 10, 24), name="Aniversário de Manaus")
+        Holiday.objects.create(date=datetime.date(2026, 10, 23), name="Ponte", kind="bridge", enterprise=mine)
+        Holiday.objects.create(date=datetime.date(2026, 10, 22), name="Só da outra", enterprise=other)
+
+        days = non_working_days(datetime.date(2026, 10, 1), datetime.date(2026, 10, 31), mine.id)
+        self.assertEqual(
+            {d.isoformat(): v.kind for d, v in days.items()},
+            {"2026-10-12": "national", "2026-10-23": "bridge", "2026-10-24": "holiday"},
+        )
+
+
+class HolidayMirrorTestCase(TestCase):
+    def setUp(self):
+        user = User.objects.create_user(username="cal_user", password="password123", name="Cal", email="cal@example.test")
+        self.enterprise = Enterprise.objects.create(name="Empresa Calendario")
+        self.employee = Employee.objects.create(user=user, enterprise=self.enterprise)
+        Journey.objects.create(
+            employee=self.employee,
+            scale=Journey.ScaleChoices.FIVE_X_TWO,
+            start_time=datetime.time(8, 0),
+            end_time=datetime.time(17, 0),
+        )
+        Holiday.objects.create(date=datetime.date(2026, 10, 30), name="Ponte", kind="bridge", enterprise=self.enterprise)
+        self.client.force_login(user)
+
+    def mirror_days(self):
+        data = generate_time_mirror(self.employee, datetime.date(2026, 10, 26), datetime.date(2026, 10, 30))
+        return {d["date"]: d for d in data["daily_details"]}
+
+    def test_holiday_and_bridge_day_have_no_expected_hours_or_absence(self):
+        days = self.mirror_days()
+        self.assertEqual(days["2026-10-28"]["absence"], 8.0)  # dia útil comum sem registro
+        bridge = days["2026-10-30"]
+        self.assertEqual((bridge["expected_hours"], bridge["absence"]), (0.0, 0.0))
+        self.assertEqual((bridge["holiday_name"], bridge["holiday_kind"]), ("Ponte", "bridge"))
+
+    def test_work_on_holiday_is_100_percent_and_on_bridge_day_is_50(self):
+        for day in (datetime.date(2026, 11, 2), datetime.date(2026, 10, 30)):
+            JourneyRecord.objects.create(
+                employee=self.employee, date=day, check_in=datetime.time(8, 0), check_out=datetime.time(12, 0)
+            )
+        data = generate_time_mirror(self.employee, datetime.date(2026, 10, 30), datetime.date(2026, 11, 2))
+        days = {d["date"]: d for d in data["daily_details"]}
+        self.assertEqual((days["2026-11-02"]["extra_100"], days["2026-11-02"]["extra_50"]), (4.0, 0.0))
+        self.assertEqual((days["2026-10-30"]["extra_100"], days["2026-10-30"]["extra_50"]), (0.0, 4.0))
+
+    def test_absences_report_skips_holidays_and_bridge_days(self):
+        response = self.client.get(
+            "/api/beat/journey_record/absences/",
+            {"employee_id": self.employee.id, "start_date": "2026-10-26", "end_date": "2026-11-02", "limit": 50},
+        )
+        dates = [r["date"] for r in response.json()["results"]]
+        self.assertEqual(dates, ["2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29"])
+
+    def test_calendar_endpoint_merges_national_and_registered_days(self):
+        response = self.client.get(
+            "/api/beat/holiday/calendar/",
+            {"start_date": "2026-10-26", "end_date": "2026-11-02", "enterprise_id": self.enterprise.id},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            [
+                {"date": "2026-10-30", "name": "Ponte", "kind": "bridge"},
+                {"date": "2026-11-02", "name": "Finados", "kind": "national"},
+            ],
+        )

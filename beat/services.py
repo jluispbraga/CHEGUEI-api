@@ -3,7 +3,9 @@ from decimal import Decimal
 
 from django.utils import timezone
 
+from beat.calendar import non_working_days
 from beat.models import (
+    Holiday,
     Journey,
     JourneyRecord,
     PayrollRun,
@@ -38,6 +40,8 @@ def generate_time_mirror(employee, start_date, end_date):
         # assuming 1 hour lunch
         expected_hours_per_day = max(Decimal("0.0"), expected - Decimal("1.0"))
 
+    off_days = non_working_days(start_date, end_date, employee.enterprise_id)
+
     daily_details = []
     total_normal = Decimal("0.0")
     total_extra_50 = Decimal("0.0")
@@ -50,9 +54,10 @@ def generate_time_mirror(employee, start_date, end_date):
 
     while current_date <= end_date:
         is_weekend = current_date.weekday() >= 5
+        off_day = off_days.get(current_date)
         record = records_by_date.get(current_date)
 
-        expected_today = Decimal("0.0") if is_weekend else expected_hours_per_day
+        expected_today = Decimal("0.0") if is_weekend or off_day else expected_hours_per_day
 
         worked_today = Decimal("0.0")
         check_in = None
@@ -82,7 +87,9 @@ def generate_time_mirror(employee, start_date, end_date):
         delay = Decimal("0.0")
 
         if diff > 0:
-            if current_date.weekday() == 6:  # Sunday
+            # Domingo e feriado trabalhados valem 100% (Lei 605/1949, art. 9º). Dia ponte é
+            # liberalidade da empresa, não feriado: trabalho nele é hora extra comum (50%).
+            if current_date.weekday() == 6 or (off_day and off_day.kind != Holiday.KindChoices.BRIDGE):
                 extra_100 = diff
             else:
                 extra_50 = diff
@@ -105,6 +112,8 @@ def generate_time_mirror(employee, start_date, end_date):
             {
                 "date": current_date.isoformat(),
                 "is_weekend": is_weekend,
+                "holiday_name": off_day.name if off_day else None,
+                "holiday_kind": off_day.kind if off_day else None,
                 "expected_hours": float(expected_today),
                 "worked_hours": float(worked_today),
                 "check_in": check_in,

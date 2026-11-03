@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from beat.models import Journey, JourneyRecord
+from beat.models import Holiday, Journey, JourneyRecord
 from core.serializers import SerializerBase
 from registration import serializers as reg_serializers
 
@@ -89,3 +89,13 @@ class JourneyRecordSerializer(SerializerBase):
             return None
         lunch = self.get_lunch_break_minutes(obj)
         return max(0, gross - lunch)
+
+
+class HolidaySerializer(SerializerBase):
+    class Meta:
+        model = Holiday
+        fields = "__all__"
+
+    expandable_fields = {
+        "enterprise": reg_serializers.EnterpriseSerializer,
+    }

@@ -195,3 +195,35 @@ class PayrollSnapshot(BaseModel):
 
     def __str__(self):
         return f"Snapshot - {self.payroll_run}"
+
+
+class Holiday(BaseModel):
+    """
+    Dia sem expediente cadastrado pela empresa: feriado estadual/municipal ou dia ponte.
+    Os feriados nacionais são calculados em `beat.calendar` e não precisam ser cadastrados.
+    """
+
+    class KindChoices(models.TextChoices):
+        HOLIDAY = "holiday", "Feriado"
+        BRIDGE = "bridge", "Dia ponte"
+
+    date = models.DateField(verbose_name="Data")
+    name = models.CharField(max_length=150, verbose_name="Descrição")
+    kind = models.CharField(max_length=20, choices=KindChoices.choices, default=KindChoices.HOLIDAY, verbose_name="Tipo")
+    enterprise = models.ForeignKey(
+        "registration.Enterprise",
+        on_delete=models.CASCADE,
+        related_name="holidays",
+        null=True,
+        blank=True,
+        verbose_name="Empresa (vazio = todas)",
+    )
+
+    class Meta:
+        managed = True
+        db_table = "holiday"
+        verbose_name = "Feriado / dia ponte"
+        ordering = ["date"]
+
+    def __str__(self):
+        return f"{self.date:%d/%m/%Y} - {self.name}"
