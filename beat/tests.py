@@ -160,3 +160,32 @@ class PayrollViewSetTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         results = response.json().get("results", [])
         self.assertTrue(any(r["employee_name"] == "Payroll User" for r in results))
+
+
+class InactiveFilterTestCase(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="filter_user", password="password123")
+        enterprise = Enterprise.objects.create(name="Empresa Teste")
+        employee = Employee.objects.create(user=self.user, enterprise=enterprise)
+        for is_active in (True, False):
+            Journey.objects.create(
+                employee=employee,
+                scale=Journey.ScaleChoices.FIVE_X_TWO,
+                start_time=datetime.time(8, 0),
+                end_time=datetime.time(17, 0),
+                is_active=is_active,
+            )
+            JourneyRecord.objects.create(employee=employee, date=datetime.date(2026, 11, 3), is_active=is_active)
+        self.client.force_login(self.user)
+
+    def test_journey_list_filters_is_active(self):
+        response = self.client.get("/api/beat/journey/", {"is_active": "true"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["count"], 1)
+        self.assertTrue(all(r["is_active"] for r in response.json()["results"]))
+
+    def test_journey_record_list_filters_is_active(self):
+        response = self.client.get("/api/beat/journey_record/", {"is_active": "true"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["count"], 1)
+        self.assertTrue(all(r["is_active"] for r in response.json()["results"]))
