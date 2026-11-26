@@ -106,6 +106,10 @@ if os.environ.get("DATABASE_URL"):
 
     DATABASES["default"] = dj_database_url.parse(os.environ["DATABASE_URL"], conn_max_age=600, ssl_require=True)
 
+# E-mail (link de primeiro acesso). Local: EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend imprime no terminal.
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://app.cheguei.agr.br")
+
 AUTH_USER_MODEL = "core.User"
 
 # Shared secret required from unauthenticated hardware terminals (facial recognition
