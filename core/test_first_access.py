@@ -28,17 +28,23 @@ class FirstAccessTestCase(TestCase):
     def test_token_sets_password_once(self):
         token = self._link_token()
         body = {"token": token, "password": "Senha-forte-9271"}
-        self.assertEqual(self.client.post("/api/core/user/first_access/", body, content_type="application/json").status_code, 200)
+        self.assertEqual(
+            self.client.post("/api/core/user/first_access/", body, content_type="application/json").status_code, 200
+        )
         self.target.refresh_from_db()
         self.assertTrue(self.target.check_password("Senha-forte-9271"))
         again = self.client.post("/api/core/user/first_access/", body, content_type="application/json")
         self.assertEqual(again.status_code, 400)
 
     def test_invalid_token_and_weak_password(self):
-        bad = self.client.post("/api/core/user/first_access/", {"token": "x", "password": "Senha-forte-9271"}, content_type="application/json")
+        bad = self.client.post(
+            "/api/core/user/first_access/",
+            {"token": "x", "password": "Senha-forte-9271"},
+            content_type="application/json",
+        )
         self.assertEqual(bad.status_code, 400)
         token = self._link_token()
-        weak = self.client.post("/api/core/user/first_access/", {"token": token, "password": "123"}, content_type="application/json")
+        weak = self.client.post(
+            "/api/core/user/first_access/", {"token": token, "password": "123"}, content_type="application/json"
+        )
         self.assertEqual(weak.status_code, 400)
-
-

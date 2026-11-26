@@ -4,11 +4,11 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import models as auth_models
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
 from django.utils import timezone
-from django.contrib.auth import models as auth_models
 from rest_framework import status, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action
@@ -18,7 +18,6 @@ from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from core import filters, models, serializers
-
 
 FIRST_ACCESS_HOURS = 48
 
@@ -90,9 +89,11 @@ class UserView(viewsets.ModelViewSet):
         """Define a senha a partir do token recebido por e-mail (uso único)."""
         raw = str(request.data.get("token") or "")
         password = request.data.get("password") or ""
-        record = models.FirstAccessToken.objects.filter(
-            token_hash=hashlib.sha256(raw.encode()).hexdigest()
-        ).select_related("user").first()
+        record = (
+            models.FirstAccessToken.objects.filter(token_hash=hashlib.sha256(raw.encode()).hexdigest())
+            .select_related("user")
+            .first()
+        )
         if record is None or not record.is_valid:
             return Response({"detail": "Link inválido ou expirado."}, status=status.HTTP_400_BAD_REQUEST)
         try:
