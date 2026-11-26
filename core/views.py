@@ -5,6 +5,8 @@ from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
+from rest_framework.views import APIView
 
 from core import filters, models, serializers
 
@@ -85,3 +87,24 @@ class PermissionView(viewsets.ModelViewSet):
             return Response(status=status.HTTP_200_OK)
         except Exception as e:
             return Response(str(e), status=status.HTTP_400_BAD_REQUEST)
+
+
+class LeadRateThrottle(AnonRateThrottle):
+    scope = "lead"
+    rate = "5/hour"
+
+
+class LeadCreateView(APIView):
+    """POST público da landing page. Somente criação: nada administrativo é exposto aqui."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [LeadRateThrottle]
+
+    def post(self, request):
+        serializer = serializers.LeadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        # Honeypot: bots preenchem o campo oculto; respondemos 201 sem gravar.
+        if not serializer.validated_data.get("website"):
+            serializer.save()
+        return Response({"detail": "Recebemos seu contato. Obrigado!"}, status=status.HTTP_201_CREATED)

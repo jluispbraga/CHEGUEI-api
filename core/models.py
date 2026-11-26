@@ -108,3 +108,21 @@ class UserGroup(models.Model):
     class Meta:
         managed = True
         db_table = "user_groups"
+
+
+class Lead(models.Model):
+    """Contato captado pela landing page institucional (FEAT-103)."""
+
+    name = models.CharField(db_column="name", max_length=120)
+    email = models.EmailField(db_column="email", max_length=254)
+    company = models.CharField(db_column="company", max_length=120, blank=True, default="")
+    message = models.TextField(db_column="message", max_length=1000, blank=True, default="")
+    consent_at = models.DateTimeField(db_column="consent_at", default=timezone.now)
+    created_at = models.DateTimeField(db_column="created_at", auto_now_add=True)
+
+    class Meta:
+        db_table = "core_lead"
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.name} <{self.email}>"
