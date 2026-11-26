@@ -126,3 +126,20 @@ class Lead(models.Model):
 
     def __str__(self):
         return f"{self.name} <{self.email}>"
+
+
+class FirstAccessToken(models.Model):
+    """Link de primeiro acesso: uso único, com validade; guarda só o hash do token."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="first_access_tokens")
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "core_first_access_token"
+
+    @property
+    def is_valid(self):
+        return self.used_at is None and self.expires_at > timezone.now()
