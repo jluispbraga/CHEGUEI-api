@@ -78,9 +78,7 @@ class PermissionView(viewsets.ModelViewSet):
             if verb not in verbs:
                 continue
             key = f"{perm.content_type.app_label}.{perm.content_type.model}"
-            area = areas.setdefault(
-                key, {"area": key, "label": perm.content_type.name.capitalize(), "permissions": {}}
-            )
+            area = areas.setdefault(key, {"area": key, "label": perm.content_type.name.capitalize(), "permissions": {}})
             area["permissions"][verb] = perm.id
         return Response(list(areas.values()))
 
