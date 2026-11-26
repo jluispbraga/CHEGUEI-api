@@ -13,8 +13,12 @@ class TodaySummaryTestCase(TestCase):
 
         user = User.objects.create_user(username="adm2", name="Adm", email="adm2@t.com", password="x", is_staff=True)
         enterprise = Enterprise.objects.create(name="Emp")
-        a = Employee.objects.create(user=User.objects.create_user(username="a", name="A", email="a@t.com", password="x"), enterprise=enterprise)
-        Employee.objects.create(user=User.objects.create_user(username="b", name="B", email="b@t.com", password="x"), enterprise=enterprise)
+        a = Employee.objects.create(
+            user=User.objects.create_user(username="a", name="A", email="a@t.com", password="x"), enterprise=enterprise
+        )
+        Employee.objects.create(
+            user=User.objects.create_user(username="b", name="B", email="b@t.com", password="x"), enterprise=enterprise
+        )
         JourneyRecord.objects.create(employee=a, date=timezone.localdate(), check_in=datetime.time(8, 0))
         self.client.force_login(user)
         response = self.client.get("/api/beat/journey_record/today_summary/")
