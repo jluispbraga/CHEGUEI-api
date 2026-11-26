@@ -235,6 +235,32 @@ class JourneyRecordView(viewsets.ModelViewSet):
             return self.get_paginated_response(page)
         return Response(result)
 
+    @action(detail=False, methods=["get"], url_path="today_summary")
+    def today_summary(self, request):
+        """Indicadores do dia para a tela Início: presentes, ausentes, batidas pendentes e total de batidas."""
+        today = timezone.localdate()
+        employees = list(Employee.objects.filter(active=True))
+        records = models.JourneyRecord.objects.filter(date=today, employee__in=employees, check_in__isnull=False)
+        present_ids = {r.employee_id for r in records}
+        pending = sum(1 for r in records if r.check_out is None)
+        working_day = today.weekday() < 5 and not any(
+            today in non_working_days(today, today, e) for e in {emp.enterprise_id for emp in employees}
+        )
+        total_beats = sum(
+            1 for r in records for name in ("check_in", "lunch_start", "lunch_end", "check_out") if getattr(r, name)
+        )
+        return Response(
+            {
+                "date": today.isoformat(),
+                "employees": len(employees),
+                "present": len(present_ids),
+                "absent": max(len(employees) - len(present_ids), 0) if working_day else 0,
+                "pending_checkout": pending,
+                "beats": total_beats,
+                "working_day": working_day,
+            }
+        )
+
     # Público para terminais de hardware: a autorização é feita no corpo da ação
     # (token do usuário ou X-Hardware-Api-Key quando a batida é por username).
     @action(detail=False, methods=["post"], url_path="beat", permission_classes=[AllowAny])
