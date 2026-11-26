@@ -1,11 +1,15 @@
 from django.test import TestCase
 
-from core.models import User
-
 
 class PublicLeadTestCase(TestCase):
     url = "/api/public/lead/"
-    payload = {"name": "Maria", "email": "maria@empresa.com", "company": "Empresa", "message": "Quero uma demo", "consent": True}
+    payload = {
+        "name": "Maria",
+        "email": "maria@empresa.com",
+        "company": "Empresa",
+        "message": "Quero uma demo",
+        "consent": True,
+    }
 
     def setUp(self):
         from django.core.cache import cache
@@ -33,7 +37,9 @@ class PublicLeadTestCase(TestCase):
     def test_honeypot_discards_silently(self):
         from core.models import Lead
 
-        response = self.client.post(self.url, {**self.payload, "website": "http://spam"}, content_type="application/json")
+        response = self.client.post(
+            self.url, {**self.payload, "website": "http://spam"}, content_type="application/json"
+        )
         self.assertEqual(response.status_code, 201)
         self.assertEqual(Lead.objects.count(), 0)
 
@@ -45,5 +51,3 @@ class PublicLeadTestCase(TestCase):
 
     def test_listing_not_exposed(self):
         self.assertEqual(self.client.get(self.url).status_code, 405)
-
-
