@@ -165,7 +165,10 @@ class JourneyRecordView(viewsets.ModelViewSet):
         return text
 
     def _snapshot(self, record):
-        return {name: str(getattr(record, name)) if getattr(record, name) is not None else None for name in self.ADJUSTABLE_FIELDS}
+        return {
+            name: str(getattr(record, name)) if getattr(record, name) is not None else None
+            for name in self.ADJUSTABLE_FIELDS
+        }
 
     def _register(self, record, before, justification):
         after = self._snapshot(record)

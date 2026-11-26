@@ -1,8 +1,5 @@
-import datetime
-
 from django.test import TestCase
 
-from beat.models import JourneyRecord
 from core.models import User
 from registration.models import Employee, Enterprise
 
@@ -27,7 +24,9 @@ class ManualAdjustmentTestCase(TestCase):
 
     def test_update_records_history(self):
         record_id = self._create(justification="Lançamento manual").json()["id"]
-        no_reason = self.client.patch(f"{self.url}{record_id}/", {"check_out": "17:00:00"}, content_type="application/json")
+        no_reason = self.client.patch(
+            f"{self.url}{record_id}/", {"check_out": "17:00:00"}, content_type="application/json"
+        )
         self.assertEqual(no_reason.status_code, 400)
         ok = self.client.patch(
             f"{self.url}{record_id}/",
@@ -40,5 +39,3 @@ class ManualAdjustmentTestCase(TestCase):
         self.assertEqual(history[0]["justification"], "Terminal fora do ar")
         self.assertEqual(history[0]["author"], "Adm")
         self.assertEqual(history[0]["changes"]["check_out"], {"from": None, "to": "17:00:00"})
-
-
