@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models, transaction
 from django.db.models import Choices
 from django.utils import timezone
@@ -251,3 +252,20 @@ class Holiday(BaseModel):
 
     def __str__(self):
         return f"{self.date:%d/%m/%Y} - {self.name}"
+
+
+class JourneyRecordAdjustment(models.Model):
+    """Histórico de ajustes manuais de um registro de ponto (quem, quando, por quê e o que mudou)."""
+
+    record = models.ForeignKey(JourneyRecord, on_delete=models.CASCADE, related_name="adjustments")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="journey_adjustments"
+    )
+    justification = models.TextField()
+    # {"campo": {"from": valor_anterior, "to": valor_novo}}
+    changes = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "journey_record_adjustment"
+        ordering = ("-created_at", "-id")

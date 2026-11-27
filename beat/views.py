@@ -3,10 +3,11 @@ from datetime import date, timedelta
 
 from django.conf import settings
 from django.contrib.auth.models import Group
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
@@ -153,6 +154,58 @@ class JourneyRecordView(viewsets.ModelViewSet):
     search_date_fields = ("date",)
     ordering_fields = "__all__"
     ordering = ("-date",)
+
+    ADJUSTABLE_FIELDS = ("date", "check_in", "lunch_start", "lunch_end", "check_out")
+    MIN_JUSTIFICATION_LENGTH = 5
+
+    def _justification(self):
+        text = str(self.request.data.get("justification") or "").strip()
+        if len(text) < self.MIN_JUSTIFICATION_LENGTH:
+            raise ValidationError({"justification": "Informe a justificativa do ajuste (mínimo de 5 caracteres)."})
+        return text
+
+    def _snapshot(self, record):
+        return {
+            name: str(getattr(record, name)) if getattr(record, name) is not None else None
+            for name in self.ADJUSTABLE_FIELDS
+        }
+
+    def _register(self, record, before, justification):
+        after = self._snapshot(record)
+        changes = {k: {"from": before.get(k), "to": after[k]} for k in after if before.get(k) != after[k]}
+        models.JourneyRecordAdjustment.objects.create(
+            record=record, author=self.request.user, justification=justification, changes=changes
+        )
+
+    def perform_create(self, serializer):
+        justification = self._justification()
+        with transaction.atomic():
+            record = serializer.save()
+            self._register(record, {}, justification)
+
+    def perform_update(self, serializer):
+        justification = self._justification()
+        with transaction.atomic():
+            before = self._snapshot(serializer.instance)
+            record = serializer.save()
+            self._register(record, before, justification)
+
+    @action(detail=True, methods=["get"], url_path="history")
+    def history(self, request, pk=None):
+        """Histórico de ajustes manuais do registro (mais recente primeiro)."""
+        record = self.get_object()
+        return Response(
+            [
+                {
+                    "id": a.id,
+                    "author": a.author.name if a.author else None,
+                    "justification": a.justification,
+                    "changes": a.changes,
+                    "created_at": a.created_at,
+                }
+                for a in record.adjustments.select_related("author")
+            ]
+        )
 
     @action(detail=False, methods=["get"], url_path="absences")
     def absences(self, request):

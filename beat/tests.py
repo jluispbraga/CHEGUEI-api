@@ -444,7 +444,7 @@ class BeatLocationTestCase(TestCase):
         record = JourneyRecord.objects.get(employee=self.employee)
         self.client.patch(
             f"/api/beat/journey_record/{record.id}/",
-            data={"locations": {"check_in": {"latitude": 0, "longitude": 0}}},
+            data={"justification": "teste de local", "locations": {"check_in": {"latitude": 0, "longitude": 0}}},
             content_type="application/json",
         )
         record.refresh_from_db()
