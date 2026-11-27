@@ -19,9 +19,12 @@ from django.contrib import admin
 from django.shortcuts import redirect
 from django.urls import include, path
 
+from core.views import LeadCreateView
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", lambda request: redirect("/api/core/")),
+    path("api/public/lead/", LeadCreateView.as_view(), name="public-lead"),
     path("api/core/", include("core.urls")),
     path("api/registration/", include("registration.urls")),
     path("api/beat/", include("beat.urls")),

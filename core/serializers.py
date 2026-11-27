@@ -96,3 +96,24 @@ class PermissionSerializer(SerializerBase):
     class Meta:
         model = auth_models.Permission
         fields = "__all__"
+
+
+class LeadSerializer(serializers.ModelSerializer):
+    """Entrada pública da landing page: consentimento LGPD obrigatório e honeypot anti-spam."""
+
+    consent = serializers.BooleanField(write_only=True)
+    website = serializers.CharField(write_only=True, required=False, allow_blank=True)
+
+    class Meta:
+        model = models.Lead
+        fields = ("name", "email", "company", "message", "consent", "website")
+
+    def validate_consent(self, value):
+        if value is not True:
+            raise serializers.ValidationError("É necessário aceitar a Política de Privacidade.")
+        return value
+
+    def create(self, validated_data):
+        validated_data.pop("consent", None)
+        validated_data.pop("website", None)
+        return models.Lead.objects.create(**validated_data)

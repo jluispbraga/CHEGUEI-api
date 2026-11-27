@@ -108,3 +108,38 @@ class UserGroup(models.Model):
     class Meta:
         managed = True
         db_table = "user_groups"
+
+
+class Lead(models.Model):
+    """Contato captado pela landing page institucional (FEAT-103)."""
+
+    name = models.CharField(db_column="name", max_length=120)
+    email = models.EmailField(db_column="email", max_length=254)
+    company = models.CharField(db_column="company", max_length=120, blank=True, default="")
+    message = models.TextField(db_column="message", max_length=1000, blank=True, default="")
+    consent_at = models.DateTimeField(db_column="consent_at", default=timezone.now)
+    created_at = models.DateTimeField(db_column="created_at", auto_now_add=True)
+
+    class Meta:
+        db_table = "core_lead"
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.name} <{self.email}>"
+
+
+class FirstAccessToken(models.Model):
+    """Link de primeiro acesso: uso único, com validade; guarda só o hash do token."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="first_access_tokens")
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "core_first_access_token"
+
+    @property
+    def is_valid(self):
+        return self.used_at is None and self.expires_at > timezone.now()
