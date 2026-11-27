@@ -72,6 +72,22 @@ class PermissionView(viewsets.ModelViewSet):
     ordering = ("-id",)
 
     # Conceder permissão a grupo é ação de administrador (senão qualquer usuário se daria qualquer permissão)
+    @action(detail=False, methods=["GET"], permission_classes=[IsAdminUser])
+    def grouped(self, request):
+        """Permissões agrupadas por área: matriz Área x Ver/Criar/Editar/Desativar."""
+        verbs = {"view": "view", "add": "add", "change": "change", "delete": "delete"}
+        areas = {}
+        for perm in auth_models.Permission.objects.select_related("content_type").order_by(
+            "content_type__app_label", "content_type__model"
+        ):
+            verb = perm.codename.split("_", 1)[0]
+            if verb not in verbs:
+                continue
+            key = f"{perm.content_type.app_label}.{perm.content_type.model}"
+            area = areas.setdefault(key, {"area": key, "label": perm.content_type.name.capitalize(), "permissions": {}})
+            area["permissions"][verb] = perm.id
+        return Response(list(areas.values()))
+
     @action(detail=False, methods=["POST"], permission_classes=[IsAdminUser])
     def associate_group(self, request):
         try:
