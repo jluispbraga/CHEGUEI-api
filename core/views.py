@@ -7,10 +7,16 @@ from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 
 from core import filters, models, serializers
+from core.service_account import SERVICE_USERNAME
 
 
 class UserView(viewsets.ModelViewSet):
     queryset = models.User.objects.all()
+
+    def get_queryset(self):
+        # A conta de serviço do terminal nunca aparece em listagem, busca ou detalhe.
+        return super().get_queryset().exclude(username=SERVICE_USERNAME)
+
     serializer_class = serializers.UserSerializer
     filterset_class = filters.UserFilters
     search_fields = ("name", "username", "email")
