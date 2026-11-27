@@ -109,6 +109,12 @@ if os.environ.get("DATABASE_URL"):
 # E-mail (link de primeiro acesso). Local: EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend imprime no terminal.
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://app.cheguei.agr.br")
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "25"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "false").lower() == "true"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "CHEGUEI <nao-responda@cheguei.agr.br>")
 
 AUTH_USER_MODEL = "core.User"
 

@@ -24,3 +24,11 @@ Cria o usuário `admin`, a empresa "Empresa Demonstração", os funcionários `m
 - **Painel web (Vercel):** defina a variável `API_URL` com o endereço da API (veja o README do painel).
 - **App mobile:** `flutter build apk --release --dart-define=API_BASE_URL=https://<sua-api>/api`
 - **Landing page:** em `lp/app.js`/`index.html`, o `data-endpoint` do formulário deve apontar para `https://<sua-api>/api/public/lead/`.
+
+## E-mail (link de primeiro acesso)
+Variáveis lidas pela API: `EMAIL_BACKEND` (padrão SMTP), `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` e `DEFAULT_FROM_EMAIL`.
+
+- **Teste local com Mailpit** (não envia para fora; mostra os e-mails em http://localhost:8025):
+  `docker run -d --name cheguei-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit`
+  e, no ambiente da API: `EMAIL_HOST=127.0.0.1`, `EMAIL_PORT=1025`.
+- **Gmail:** `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=true`, usuário e **senha de app** (nunca no repositório).
