@@ -1,5 +1,14 @@
+import hashlib
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth import models as auth_models
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.mail import send_mail
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action
@@ -9,6 +18,13 @@ from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from core import filters, models, serializers
+
+FIRST_ACCESS_HOURS = 48
+
+
+class FirstAccessThrottle(AnonRateThrottle):
+    scope = "first_access"
+    rate = "10/hour"
 
 
 class UserView(viewsets.ModelViewSet):
@@ -38,6 +54,57 @@ class UserView(viewsets.ModelViewSet):
             Token.objects.filter(user=request.user).delete()
         logout(request)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["POST"], permission_classes=[IsAdminUser])
+    def first_access_link(self, request, pk=None):
+        """Gera o link de primeiro acesso (válido por 48h) e envia por e-mail. O token nunca volta na resposta."""
+        user = self.get_object()
+        if not user.email:
+            return Response({"detail": "O usuário não tem e-mail cadastrado."}, status=status.HTTP_400_BAD_REQUEST)
+        raw = secrets.token_urlsafe(32)
+        models.FirstAccessToken.objects.filter(user=user, used_at__isnull=True).delete()
+        models.FirstAccessToken.objects.create(
+            user=user,
+            token_hash=hashlib.sha256(raw.encode()).hexdigest(),
+            expires_at=timezone.now() + timedelta(hours=FIRST_ACCESS_HOURS),
+        )
+        base = getattr(settings, "FRONTEND_URL", "https://app.cheguei.agr.br").rstrip("/")
+        send_mail(
+            "Seu primeiro acesso ao CHEGUEI",
+            f"Olá, {user.name}!\n\nDefina sua senha em: {base}/first-access?token={raw}\n\n"
+            f"O link vale por {FIRST_ACCESS_HOURS} horas e só pode ser usado uma vez.",
+            getattr(settings, "DEFAULT_FROM_EMAIL", None),
+            [user.email],
+        )
+        return Response({"detail": "Link de primeiro acesso enviado por e-mail."}, status=status.HTTP_200_OK)
+
+    @action(
+        detail=False,
+        methods=["POST"],
+        permission_classes=[AllowAny],
+        authentication_classes=[],
+        throttle_classes=[FirstAccessThrottle],
+    )
+    def first_access(self, request):
+        """Define a senha a partir do token recebido por e-mail (uso único)."""
+        raw = str(request.data.get("token") or "")
+        password = request.data.get("password") or ""
+        record = (
+            models.FirstAccessToken.objects.filter(token_hash=hashlib.sha256(raw.encode()).hexdigest())
+            .select_related("user")
+            .first()
+        )
+        if record is None or not record.is_valid:
+            return Response({"detail": "Link inválido ou expirado."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            validate_password(password, record.user)
+        except DjangoValidationError as exc:
+            return Response({"password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+        record.user.set_password(password)
+        record.user.save()
+        record.used_at = timezone.now()
+        record.save(update_fields=["used_at"])
+        return Response({"detail": "Senha definida com sucesso."}, status=status.HTTP_200_OK)
 
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
